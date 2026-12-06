@@ -1,0 +1,425 @@
+{
+ "formaat": "draed",
+ "versie": 2,
+ "net": "3 x 400V + N",
+ "actief": 0,
+ "verdiepingen": [
+  {
+   "id": "gv",
+   "naam": "Gelijkvloers",
+   "w": 900,
+   "h": 700,
+   "plan": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"700\" viewBox=\"0 0 900 700\"><g fill=\"#2B2F33\"><rect x=\"20\" y=\"21.0\" width=\"860\" height=\"18\"/><rect x=\"20\" y=\"661.0\" width=\"860\" height=\"18\"/><rect x=\"21.0\" y=\"30\" width=\"18\" height=\"640\"/><rect x=\"861.0\" y=\"30\" width=\"18\" height=\"640\"/><rect x=\"413.0\" y=\"30\" width=\"14\" height=\"370\"/><rect x=\"30\" y=\"393.0\" width=\"390\" height=\"14\"/><rect x=\"420\" y=\"293.0\" width=\"140\" height=\"14\"/><rect x=\"553.0\" y=\"300\" width=\"14\" height=\"370\"/><rect x=\"223.0\" y=\"400\" width=\"14\" height=\"270\"/></g><g fill=\"#fff\" stroke=\"#2B2F33\" stroke-width=\"1.6\"><rect x=\"120\" y=\"22.0\" width=\"200\" height=\"16\"/><line x1=\"120\" y1=\"30\" x2=\"320\" y2=\"30\"/><rect x=\"560\" y=\"22.0\" width=\"240\" height=\"16\"/><line x1=\"560\" y1=\"30\" x2=\"800\" y2=\"30\"/><rect x=\"650\" y=\"662.0\" width=\"180\" height=\"16\"/><line x1=\"650\" y1=\"670\" x2=\"830\" y2=\"670\"/><rect x=\"862.0\" y=\"120\" width=\"16\" height=\"140\"/><line x1=\"870\" y1=\"120\" x2=\"870\" y2=\"260\"/></g><rect x=\"223.4232411236934\" y=\"660\" width=\"76.5767588763066\" height=\"20\" fill=\"#fff\"/><path d=\"M300 670L250 612\" stroke=\"#2B2F33\" stroke-width=\"3\" fill=\"none\"/><path d=\"M250 612A76.6 76.6 0 0 0 223.4 670\" stroke=\"#2B2F33\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\" fill=\"none\"/><text x=\"225\" y=\"277\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"22\" fill=\"#6E747C\">Keuken</text><text x=\"715\" y=\"537\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"22\" fill=\"#6E747C\">Living</text><text x=\"310\" y=\"477\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"22\" fill=\"#6E747C\">Hal</text><text x=\"120\" y=\"542\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"22\" fill=\"#6E747C\">Berging</text><text x=\"640\" y=\"232\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"22\" fill=\"#6E747C\">Bureau</text></svg>",
+   "muren": [
+    [
+     "h",
+     20,
+     880,
+     30,
+     18
+    ],
+    [
+     "h",
+     20,
+     880,
+     670,
+     18
+    ],
+    [
+     "v",
+     30,
+     670,
+     30,
+     18
+    ],
+    [
+     "v",
+     30,
+     670,
+     870,
+     18
+    ],
+    [
+     "v",
+     30,
+     400,
+     420,
+     14
+    ],
+    [
+     "h",
+     30,
+     420,
+     400,
+     14
+    ],
+    [
+     "h",
+     420,
+     560,
+     300,
+     14
+    ],
+    [
+     "v",
+     300,
+     670,
+     560,
+     14
+    ],
+    [
+     "v",
+     400,
+     670,
+     230,
+     14
+    ]
+   ],
+   "achtergrond": ""
+  }
+ ],
+ "schemas": [
+  {
+   "id": "s1",
+   "naam": "Voorbeeldwoning",
+   "bron": "Verzonnen voorbeeld om dræd uit te proberen.",
+   "punten": [
+    {
+     "id": "p0",
+     "kring": "d0",
+     "soort": "toestel",
+     "aantal": "1",
+     "variant": "Kookfornuis",
+     "verdieping": "gv",
+     "x": 120,
+     "y": 120
+    },
+    {
+     "id": "p1",
+     "kring": "d1",
+     "soort": "toestel",
+     "aantal": "1",
+     "variant": "Elektrische oven",
+     "verdieping": "gv",
+     "x": 120,
+     "y": 200
+    },
+    {
+     "id": "p2",
+     "kring": "d2",
+     "soort": "stopcontact",
+     "aantal": "2",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 55,
+     "y": 280
+    },
+    {
+     "id": "p3",
+     "kring": "d2",
+     "soort": "stopcontact",
+     "aantal": "2",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 255,
+     "y": 55
+    },
+    {
+     "id": "p4",
+     "kring": "d2",
+     "soort": "stopcontact",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 395,
+     "y": 330
+    },
+    {
+     "id": "p5",
+     "kring": "d3",
+     "soort": "lichtpunt",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 225,
+     "y": 215
+    },
+    {
+     "id": "p6",
+     "kring": "d3",
+     "soort": "schakelaar",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 393,
+     "y": 370
+    },
+    {
+     "id": "p7",
+     "kring": "d3",
+     "soort": "lichtpunt",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 715,
+     "y": 470
+    },
+    {
+     "id": "p8",
+     "kring": "d3",
+     "soort": "schakelaar",
+     "aantal": "1",
+     "variant": "wissel_enkel",
+     "verdieping": "gv",
+     "x": 585,
+     "y": 620
+    },
+    {
+     "id": "p9",
+     "kring": "d3",
+     "soort": "lichtpunt",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 395,
+     "y": 520
+    },
+    {
+     "id": "p10",
+     "kring": "d3",
+     "soort": "schakelaar",
+     "aantal": "1",
+     "variant": "wissel_enkel",
+     "verdieping": "gv",
+     "x": 440,
+     "y": 645
+    },
+    {
+     "id": "p11",
+     "kring": "d3",
+     "soort": "lichtpunt",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 640,
+     "y": 165
+    },
+    {
+     "id": "p12",
+     "kring": "d3",
+     "soort": "schakelaar",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 585,
+     "y": 320
+    },
+    {
+     "id": "p13",
+     "kring": "d4",
+     "soort": "stopcontact",
+     "aantal": "2",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 845,
+     "y": 420
+    },
+    {
+     "id": "p14",
+     "kring": "d4",
+     "soort": "stopcontact",
+     "aantal": "3",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 715,
+     "y": 645
+    },
+    {
+     "id": "p15",
+     "kring": "d4",
+     "soort": "stopcontact",
+     "aantal": "2",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 845,
+     "y": 140
+    },
+    {
+     "id": "p16",
+     "kring": "d5",
+     "soort": "stopcontact",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 55,
+     "y": 600
+    }
+   ],
+   "root": {
+    "id": "d8",
+    "soort": "voeding",
+    "code": "",
+    "naam": "Aansluiting net",
+    "polen": "3N",
+    "In": "",
+    "curve": "",
+    "idn": "",
+    "difftype": "",
+    "kabel": "EXVB 4x16",
+    "plaatsing": "",
+    "fase": "",
+    "punten": "",
+    "status": "bestaand",
+    "opm": "",
+    "children": [
+     {
+      "id": "d7",
+      "soort": "diff",
+      "code": "",
+      "naam": "Algemene differentieel",
+      "polen": "4P",
+      "In": "40",
+      "curve": "",
+      "idn": "300",
+      "difftype": "A",
+      "kabel": "",
+      "plaatsing": "",
+      "fase": "",
+      "punten": "",
+      "status": "bestaand",
+      "opm": "",
+      "children": [
+       {
+        "id": "d0",
+        "soort": "automaat",
+        "code": "A",
+        "naam": "Kookplaat",
+        "polen": "4P",
+        "In": "16",
+        "curve": "C",
+        "idn": "",
+        "difftype": "",
+        "kabel": "XVB 5G2,5",
+        "plaatsing": "",
+        "fase": "3F",
+        "punten": "",
+        "status": "bestaand",
+        "opm": "",
+        "children": []
+       },
+       {
+        "id": "d1",
+        "soort": "automaat",
+        "code": "B",
+        "naam": "Oven",
+        "polen": "2P",
+        "In": "20",
+        "curve": "C",
+        "idn": "",
+        "difftype": "",
+        "kabel": "XVB 3G2,5",
+        "plaatsing": "",
+        "fase": "L1",
+        "punten": "",
+        "status": "bestaand",
+        "opm": "",
+        "children": []
+       },
+       {
+        "id": "d6",
+        "soort": "diff",
+        "code": "",
+        "naam": "Groep 30 mA",
+        "polen": "4P",
+        "In": "40",
+        "curve": "",
+        "idn": "30",
+        "difftype": "A",
+        "kabel": "",
+        "plaatsing": "",
+        "fase": "",
+        "punten": "",
+        "status": "bestaand",
+        "opm": "",
+        "children": [
+         {
+          "id": "d2",
+          "soort": "automaat",
+          "code": "C",
+          "naam": "Stopcontacten keuken",
+          "polen": "2P",
+          "In": "20",
+          "curve": "C",
+          "idn": "",
+          "difftype": "",
+          "kabel": "XVB 3G2,5",
+          "plaatsing": "",
+          "fase": "L2",
+          "punten": "",
+          "status": "bestaand",
+          "opm": "",
+          "children": []
+         },
+         {
+          "id": "d3",
+          "soort": "automaat",
+          "code": "D",
+          "naam": "Verlichting",
+          "polen": "2P",
+          "In": "16",
+          "curve": "C",
+          "idn": "",
+          "difftype": "",
+          "kabel": "XVB 3G1,5",
+          "plaatsing": "",
+          "fase": "L3",
+          "punten": "",
+          "status": "bestaand",
+          "opm": "",
+          "children": []
+         },
+         {
+          "id": "d4",
+          "soort": "automaat",
+          "code": "E",
+          "naam": "Stopcontacten living en bureau",
+          "polen": "2P",
+          "In": "20",
+          "curve": "C",
+          "idn": "",
+          "difftype": "",
+          "kabel": "XVB 3G2,5",
+          "plaatsing": "",
+          "fase": "L1",
+          "punten": "",
+          "status": "bestaand",
+          "opm": "",
+          "children": []
+         },
+         {
+          "id": "d5",
+          "soort": "automaat",
+          "code": "F",
+          "naam": "Wasmachine",
+          "polen": "2P",
+          "In": "20",
+          "curve": "C",
+          "idn": "",
+          "difftype": "",
+          "kabel": "XVB 3G2,5",
+          "plaatsing": "",
+          "fase": "L2",
+          "punten": "",
+          "status": "gepland",
+          "opm": "",
+          "children": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

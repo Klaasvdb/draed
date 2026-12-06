@@ -1,0 +1,8 @@
+# Eigen projecten blijven lokaal: enkel verzonnen voorbeelden horen in de repo
+*.draed.json
+!voorbeeld/*.draed.json
+*.eds
+prive/
+node_modules/
+__pycache__/
+.DS_Store

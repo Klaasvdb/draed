@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>dræd</title>
+<meta name="description" content="dræd: editor voor eendraadschema's en situatieschema's volgens het AREI, met export naar eendraadschema.goethals-jacobs.be">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="src/stijl.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">dræd · eendraadschema en situatieschema</div>
+      <h1 id="fileTxt">Nieuw project</h1>
+    </div>
+    <div class="save">
+      <span class="state" id="state"><i></i><span id="stateTxt">Opgeslagen</span></span>
+      <button id="undoBtn" title="Ongedaan maken (Ctrl+Z)" disabled>↶ Ongedaan</button>
+      <button id="redoBtn" title="Opnieuw (Ctrl+Y)" disabled>↷ Opnieuw</button>
+      <button id="newBtn">Nieuw</button>
+      <button id="openBtn" title="Open een project (Ctrl+O)">Openen</button>
+      <button class="primary" id="saveBtn" title="Bewaar (Ctrl+S)">Bewaren</button>
+      <button id="saveAsBtn" title="Bewaar als nieuw bestand (Ctrl+Shift+S)">Bewaren als</button>
+      <button id="edsBtn" title="Bestand voor eendraadschema.goethals-jacobs.be">Exporteer .eds</button>
+      <button id="svgBtn">Tekening als SVG</button>
+      <button id="ioBtn">JSON</button>
+      <button id="demoBtn">Voorbeeld</button>
+      <input type="file" id="openInput" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+
+  <section class="card io" id="draft" hidden>
+    <p class="hint" id="draftTxt"></p>
+    <div class="actions"><button class="primary" id="draftYes">Herstellen</button><button id="draftNo">Weggooien</button></div>
+  </section>
+  <section class="card io" id="confirm" hidden>
+    <p class="hint" id="confirmTxt"></p>
+    <div class="actions"><button class="danger armed" id="confirmYes">Doorgaan</button><button id="confirmNo">Annuleren</button></div>
+  </section>
+
+  <section class="meta">
+    <label for="mNaam">Naam schema<input id="mNaam"></label>
+    <label for="mBron">Bron en notities<input id="mBron"></label>
+    <label for="mNet">Net<select id="mNet"><option>3 x 400V + N</option><option>3 x 230V</option><option>1 x 230V</option></select></label>
+  </section>
+
+  <section class="summary" id="summary"></section>
+  <ul class="warns" id="warns"></ul>
+
+  <section class="card io" id="io" hidden>
+    <p class="hint">Kopieer de JSON als back-up, of plak hier een eerder bewaarde versie en importeer ze.</p>
+    <textarea id="ioText" spellcheck="false" aria-label="Schema als JSON"></textarea>
+    <div class="actions">
+      <button id="copyBtn">Kopieer</button>
+      <button id="importBtn">Importeer geplakte JSON</button>
+      <button id="ioClose">Sluiten</button>
+      <span class="hint" id="ioMsg"></span>
+    </div>
+  </section>
+
+  <section class="card io" id="exp" hidden>
+    <p class="hint" id="expMsg"></p>
+    <div class="actions"><button id="expClose">Sluiten</button></div>
+  </section>
+
+  <section class="work">
+    <div class="card leftcol">
+      <div class="viewbar" role="tablist" aria-label="Weergave">
+        <button class="vbtn" id="vDraw" role="tab">Tekening</button>
+        <button class="vbtn" id="vPlan" role="tab">Grondplan</button>
+        <button class="vbtn" id="vList" role="tab">Lijst</button>
+        <span class="hint" id="viewHint">Klik op een kring om ze te bewerken, op + om er een toe te voegen.</span>
+      </div>
+      <div class="drawbox" id="drawbox"></div>
+      <div id="planbox" hidden>
+        <div class="planbar" id="floors" aria-label="Verdieping"></div>
+        <div class="planbar">
+          <label class="inl" for="pKring">Kring <select id="pKring"></select></label>
+          <label class="inl" for="pKringNaam">Naam <input id="pKringNaam" class="kname" placeholder="Naam van de kring"></label>
+          <span class="tools" role="group" aria-label="Gereedschap">
+            <button class="tbtn" data-tool="select">Selecteren</button>
+            <button class="tbtn" data-tool="stopcontact">Stopcontact</button>
+            <button class="tbtn" data-tool="lichtpunt">Lichtpunt</button>
+            <button class="tbtn" data-tool="schakelaar">Schakelaar</button>
+            <button class="tbtn" data-tool="toestel">Toestel</button>
+          </span>
+          <label class="inl chk" for="scanToggle"><input type="checkbox" id="scanToggle"> Achtergrond tonen</label>
+        </div>
+        <p class="hint planhint" id="planHint"></p>
+        <p class="hint planhint" id="planEmpty" hidden></p>
+        <div class="planwrap"><svg id="planSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grondplan"></svg></div>
+      </div>
+      <div class="treebox" id="treebox" hidden><ul class="tree" id="tree"></ul></div>
+    </div>
+    <aside class="card edit" id="edit"></aside>
+  </section>
+
+  <div class="legend">
+    <span><span class="fase L1">L1</span> bruin</span>
+    <span><span class="fase L2">L2</span> zwart</span>
+    <span><span class="fase L3">L3</span> grijs</span>
+    <span><span class="pill controleren">controleren</span></span>
+    <span><span class="pill gepland">gepland</span></span>
+    <span><span class="pill vervalt">vervalt</span></span>
+  </div>
+</div>
+
+
+<script src="src/core.js"></script>
+<script src="src/tekening.js"></script>
+<script src="src/muren.js"></script>
+<script src="src/export-eds.js"></script>
+<script src="src/grondplan.js"></script>
+<script src="src/editor.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
