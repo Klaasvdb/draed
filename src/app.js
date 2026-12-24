@@ -10,7 +10,7 @@ function record(){const s=snapNow(); if(lastSnap===null){lastSnap=s;return;} if(
   fut=[]; lastSnap=s; lastKey=key; lastTime=now; undoState();}
 function undoState(){$("#undoBtn").disabled=!hist.length;$("#redoBtn").disabled=!fut.length;}
 function restore(s){data=JSON.parse(s);lastSnap=s;lastKey="";if(data.actief>=data.schemas.length)data.actief=0;
-  if(sel&&!find(sel))sel=null; if(selPt&&!pts().some(q=>q.id===selPt))selPt=null;
+  if(sel&&!find(sel))sel=null; if(selPt&&!pts().some(q=>q.id===selPt))selPt=null; if(selWall!==null&&!((floorById(floor)||{}).muren||[])[selWall])selWall=null;
   dirty=true;render();setState();undoState();
   keepDraft();}
 function undo(){if(!hist.length)return;fut.push(snapNow());restore(hist.pop());}
@@ -49,7 +49,7 @@ function newProject(){
 function keepDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem("draed-draft",JSON.stringify({fileName,data}));}catch(e){}},600);}
 function clearDraft(){try{localStorage.removeItem("draed-draft");}catch(e){}}
 function load(d,name,handle){
-  data=migrate(d); fileName=name||""; fileHandle=handle||null; sel=null; selPt=null; floorEdit=false; floor="";
+  data=migrate(d); fileName=name||""; fileHandle=handle||null; sel=null; selPt=null; selWall=null; floorEdit=false; floor="";
   hist=[];fut=[];lastSnap=snapNow();dirty=false;render();setState();undoState();
   const db=$("#drawbox"); db.scrollTop=db.scrollHeight;
 }
@@ -92,20 +92,24 @@ function confirmBox(text,yes,onYes){const box=$("#confirm");box.hidden=false;$("
 
 // events
 document.addEventListener("click",e=>{
+  // Menu Meer: sluit bij een keuze of een klik ernaast
+  const mm=$("#moreMenu"); if(mm.open&&!e.target.closest("#moreMenu summary"))mm.open=false;
   const add=e.target.closest("[data-add]");
   if(add){const g=find(add.dataset.add);if(g){const b={id:uid(),soort:"automaat",code:"",naam:"Nieuwe kring",polen:"2P",In:"",curve:"",idn:"",difftype:"",kabel:"",plaatsing:"",fase:"",punten:"",status:"gepland",opm:"",children:[]};(g.n.children=g.n.children||[]).push(b);sel=b.id;touch();}return;}
   const hit=e.target.closest("#drawbox [data-id]");
   if(hit){sel=hit.dataset.id;selPt=null;const hn=find(sel);if(hn&&hn.n.soort==="automaat")pKring=sel;render();if(innerWidth<=900)$("#edit").scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(e.target.id==="vDraw"){setView("draw");return;} if(e.target.id==="vList"){setView("list");return;}
   if(e.target.id==="vPlan"){const s=sel&&find(sel);if(s&&s.n.soort==="automaat")pKring=s.n.id;setView("plan");return;}
-  const fl=e.target.closest("[data-floor]"); if(fl){floor=fl.dataset.floor;selPt=null;try{localStorage.setItem("draed-floor",floor);}catch(er){}renderPlan();renderEdit();return;}
+  const fl=e.target.closest("[data-floor]"); if(fl){floor=fl.dataset.floor;selPt=null;selWall=null;try{localStorage.setItem("draed-floor",floor);}catch(er){}renderPlan();renderEdit();return;}
   if(e.target.id==="floorAdd"){const n=floors().length+1,id="v"+uid();floors().push({id,naam:"Verdieping "+n,w:1000,h:800,plan:"",muren:[],achtergrond:""});floor=id;floorEdit=true;selPt=null;touch(false);renderPlan();renderEdit();$("#vNaam")?.select();return;}
   if(e.target.id==="floorManage"){floorEdit=!floorEdit;selPt=null;renderPlan();renderEdit();return;}
   if(e.target.id==="vDone"){floorEdit=false;renderPlan();renderEdit();return;}
   if(e.target.id==="vScanDel"){const F=floorById(floor);if(F){F.achtergrond="";touch(false);renderPlan();renderEdit();}return;}
   if(e.target.id==="vDel"){const b=e.target;if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Zeker? Dit wist ook de punten";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");renderEdit();}},3500);return;}
     data.schemas.forEach(s=>{s.punten=(s.punten||[]).filter(p=>p.verdieping!==floor);});data.verdiepingen=floors().filter(f=>f.id!==floor);floor="";floorEdit=false;touch(false);renderPlan();renderEdit();return;}
-  const tb=e.target.closest("[data-tool]"); if(tb){tool=tb.dataset.tool;renderPlan();return;}
+  const tb=e.target.closest("[data-tool]"); if(tb){tool=tb.dataset.tool;selWall=null;if(tool==="muur")selPt=null;renderPlan();renderEdit();return;}
+  if(e.target.id==="wDel"){deleteWall();return;}
+  if(e.target.id==="wDone"){selWall=null;renderPlan();renderEdit();return;}
   if(e.target.id==="qDone"){selPt=null;renderPlan();renderEdit();return;}
   if(e.target.id==="qDel"){const b=e.target;if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Zeker?";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");b.textContent="Verwijder punt";}},3500);return;}
     cur().punten=pts().filter(q=>q.id!==selPt);selPt=null;touch(false);renderPlan();renderEdit();return;}
@@ -144,11 +148,13 @@ document.addEventListener("click",e=>{
     arr.splice(i,1);sel=p.id;touch();}
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("#moreMenu").open){$("#moreMenu").open=false;$("#moreMenu summary").focus();return;}
   const mod=e.ctrlKey||e.metaKey, inField=/INPUT|TEXTAREA/.test(e.target.tagName);
   if(mod&&(e.key==="s"||e.key==="S")){e.preventDefault();saveFile(e.shiftKey);return;}
   if(mod&&(e.key==="o"||e.key==="O")){e.preventDefault();$("#openBtn").click();return;}
   if(mod&&!inField&&(e.key==="z"||e.key==="Z")&&!e.shiftKey){e.preventDefault();undo();return;}
   if(mod&&!inField&&((e.key==="y"||e.key==="Y")||((e.key==="z"||e.key==="Z")&&e.shiftKey))){e.preventDefault();redo();return;}
+  if(selWall!==null&&tool==="muur"&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){deleteWall();e.preventDefault();return;}
   if(selPt&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){cur().punten=pts().filter(q=>q.id!==selPt);selPt=null;touch(false);renderPlan();renderEdit();e.preventDefault();return;}const row=e.target.closest&&e.target.closest(".row");if(row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();row.click();}});
 document.addEventListener("input",e=>{
   const t=e.target;
@@ -161,6 +167,9 @@ document.addEventListener("input",e=>{
   if(t.id==="pKring"){pKring=t.value;if(tool==="select")tool="stopcontact";renderPlan();return;}
   if(t.id==="scanToggle"){showScan=t.checked;try{localStorage.setItem("draed-scan",showScan?"1":"0");}catch(er){}renderPlan();return;}
   if(t.id==="vNaam"){const F=floorById(floor);if(F){F.naam=t.value;touch(false);const b=document.querySelector(`[data-floor="${floor}"]`);if(b)b.firstChild.textContent=t.value||"Verdieping";}return;}
+  if(t.id==="wDikte"){wDikte=+t.value||18;return;}
+  if(t.dataset&&t.dataset.w&&selWall!==null){const v=parseFloat(t.value);if(!isFinite(v))return;const k=+t.dataset.w;
+    changeWallsKeep(M=>{const w=M[selWall];if(!w)return;w[k]=k===4?Math.max(1,v):v;if(w[1]>w[2])[w[1],w[2]]=[w[2],w[1]];});return;}
   if(t.id==="mNet"){data.net=t.value;touch(false);return;}
   if(t.type==="file")return;
   const q=t.dataset&&t.dataset.q;

@@ -6,7 +6,7 @@ Editor in de browser voor eendraadschema's en situatieschema's (Belgisch AREI). 
 
 - `src/core.js`: gedeelde toestand (`data`, `sel`, `dirty`, `view`) en hulpfuncties (`$`, `esc`, `uid`, `cur()`, `floors()`, `floorById()`).
 - `src/tekening.js`: `drawSVG(schema, kleuren)` tekent het eendraadschema. `UIC` voor in de editor, `PRINTC` voor de SVG-export.
-- `src/muren.js`: muurlogica op basis van `verdieping.muren`: `fitPoint`, `snapPoint`, `spreadPoint`, `labelSpots`.
+- `src/muren.js`: muurlogica op basis van `verdieping.muren`: `fitPoint`, `snapPoint`, `spreadPoint`, `labelSpots`. Voor het muurgereedschap: `wallSnap`, `makeWall` en `syncPlanWalls`, die de muurgroep `<g fill="#2B2F33">` in het plan-SVG herschrijft na elke wijziging.
 - `src/export-eds.js`: `toEDS(schema, verdiepingen, net)` schrijft het EDS-formaat (versie 4, `TXT0040000` + JSON) van eendraadschema.goethals-jacobs.be, inclusief `sitplanjson` met een pagina per verdieping.
 - `src/grondplan.js`: tabblad Grondplan, punten plaatsen en verslepen, verdiepingen beheren en plannen importeren.
 - `src/editor.js`: lijstweergave, samenvatting en bewerkpaneel voor toestellen.
@@ -29,3 +29,4 @@ Zie het voorbeeld `voorbeeld/demo.draed.json` en de README. Een toestel in de bo
 - `node --test tests/*.test.mjs` controleert de export zonder browser.
 - Bij wijzigingen aan `export-eds.js`: laad een export ook in de echte tool (clone github.com/igoethal/eendraadschema, `npm ci && npx vite build`, open `dist/index.html`, gebruik de bestandsinvoer `#importfile`) en controleer `structure.toSVG(...)` en `structure.sitplan.toSitPlanPrint(false)`.
 - Lokaal draaien: `python3 -m http.server` in de hoofdmap.
+- Na zichtbare wijzigingen aan de interface: maak de README-afbeeldingen opnieuw met `node tools/schermafbeeldingen.mjs http://localhost:8000/` (lokale server nodig). Het script gebruikt alleen de voorbeeldwoning.

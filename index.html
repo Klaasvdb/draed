@@ -10,104 +10,120 @@
 </head>
 <body>
 
-<div class="wrap">
-  <header class="top">
-    <div>
-      <div class="eyebrow">dræd · eendraadschema en situatieschema</div>
-      <h1 id="fileTxt">Nieuw project</h1>
+<div class="app">
+  <!-- Eén app-balk: project en bewaren links, schema's in het midden, weergave en acties rechts -->
+  <header class="appbar">
+    <div class="brand"><span class="mark">dræd</span><h1 id="fileTxt">Nieuw project</h1>
+      <span class="state" id="state" title="Status van het bestand"><i></i><span id="stateTxt">Opgeslagen</span></span></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Schema's"></nav>
+    <div class="viewbar" role="tablist" aria-label="Weergave">
+      <button class="vbtn" id="vDraw" role="tab">Tekening</button>
+      <button class="vbtn" id="vPlan" role="tab">Grondplan</button>
+      <button class="vbtn" id="vList" role="tab">Lijst</button>
     </div>
     <div class="save">
-      <span class="state" id="state"><i></i><span id="stateTxt">Opgeslagen</span></span>
-      <button id="undoBtn" title="Ongedaan maken (Ctrl+Z)" disabled>↶ Ongedaan</button>
-      <button id="redoBtn" title="Opnieuw (Ctrl+Y)" disabled>↷ Opnieuw</button>
-      <button id="newBtn">Nieuw</button>
+      <button class="ibtn" id="undoBtn" title="Ongedaan maken (Ctrl+Z)" aria-label="Ongedaan maken" disabled>↶</button>
+      <button class="ibtn" id="redoBtn" title="Opnieuw (Ctrl+Y)" aria-label="Opnieuw" disabled>↷</button>
       <button id="openBtn" title="Open een project (Ctrl+O)">Openen</button>
       <button class="primary" id="saveBtn" title="Bewaar (Ctrl+S)">Bewaren</button>
-      <button id="saveAsBtn" title="Bewaar als nieuw bestand (Ctrl+Shift+S)">Bewaren als</button>
-      <button id="edsBtn" title="Bestand voor eendraadschema.goethals-jacobs.be">Exporteer .eds</button>
-      <button id="svgBtn">Tekening als SVG</button>
-      <button id="ioBtn">JSON</button>
-      <button id="demoBtn">Voorbeeld</button>
+      <details class="menu" id="moreMenu">
+        <summary title="Meer acties">Meer</summary>
+        <div class="menupop" role="menu">
+          <button id="newBtn" role="menuitem">Nieuw project</button>
+          <button id="saveAsBtn" role="menuitem" title="Ctrl+Shift+S">Bewaren als…</button>
+          <hr>
+          <button id="edsBtn" role="menuitem" title="Bestand voor eendraadschema.goethals-jacobs.be">Exporteer .eds</button>
+          <button id="svgBtn" role="menuitem">Tekening als SVG</button>
+          <button id="ioBtn" role="menuitem">JSON bekijken of plakken</button>
+          <hr>
+          <button id="demoBtn" role="menuitem">Voorbeeldwoning openen</button>
+        </div>
+      </details>
       <input type="file" id="openInput" accept=".json,application/json" hidden>
     </div>
   </header>
 
-  <nav class="tabs" id="tabs" role="tablist"></nav>
-
-  <section class="card io" id="draft" hidden>
-    <p class="hint" id="draftTxt"></p>
-    <div class="actions"><button class="primary" id="draftYes">Herstellen</button><button id="draftNo">Weggooien</button></div>
-  </section>
-  <section class="card io" id="confirm" hidden>
-    <p class="hint" id="confirmTxt"></p>
-    <div class="actions"><button class="danger armed" id="confirmYes">Doorgaan</button><button id="confirmNo">Annuleren</button></div>
-  </section>
-
-  <section class="meta">
-    <label for="mNaam">Naam schema<input id="mNaam"></label>
-    <label for="mBron">Bron en notities<input id="mBron"></label>
-    <label for="mNet">Net<select id="mNet"><option>3 x 400V + N</option><option>3 x 230V</option><option>1 x 230V</option></select></label>
-  </section>
-
-  <section class="summary" id="summary"></section>
-  <ul class="warns" id="warns"></ul>
-
-  <section class="card io" id="io" hidden>
-    <p class="hint">Kopieer de JSON als back-up, of plak hier een eerder bewaarde versie en importeer ze.</p>
-    <textarea id="ioText" spellcheck="false" aria-label="Schema als JSON"></textarea>
-    <div class="actions">
-      <button id="copyBtn">Kopieer</button>
-      <button id="importBtn">Importeer geplakte JSON</button>
-      <button id="ioClose">Sluiten</button>
-      <span class="hint" id="ioMsg"></span>
-    </div>
-  </section>
-
-  <section class="card io" id="exp" hidden>
-    <p class="hint" id="expMsg"></p>
-    <div class="actions"><button id="expClose">Sluiten</button></div>
-  </section>
-
-  <section class="work">
-    <div class="card leftcol">
-      <div class="viewbar" role="tablist" aria-label="Weergave">
-        <button class="vbtn" id="vDraw" role="tab">Tekening</button>
-        <button class="vbtn" id="vPlan" role="tab">Grondplan</button>
-        <button class="vbtn" id="vList" role="tab">Lijst</button>
-        <span class="hint" id="viewHint">Klik op een kring om ze te bewerken, op + om er een toe te voegen.</span>
+  <!-- Meldingen zweven boven het werkvlak in plaats van het weg te duwen -->
+  <div class="banners">
+    <section class="card io" id="draft" hidden>
+      <p class="hint" id="draftTxt"></p>
+      <div class="actions"><button class="primary" id="draftYes">Herstellen</button><button id="draftNo">Weggooien</button></div>
+    </section>
+    <section class="card io" id="confirm" hidden>
+      <p class="hint" id="confirmTxt"></p>
+      <div class="actions"><button class="danger armed" id="confirmYes">Doorgaan</button><button id="confirmNo">Annuleren</button></div>
+    </section>
+    <section class="card io" id="io" hidden>
+      <p class="hint">Kopieer de JSON als back-up, of plak hier een eerder bewaarde versie en importeer ze.</p>
+      <textarea id="ioText" spellcheck="false" aria-label="Schema als JSON"></textarea>
+      <div class="actions">
+        <button id="copyBtn">Kopieer</button>
+        <button id="importBtn">Importeer geplakte JSON</button>
+        <button id="ioClose">Sluiten</button>
+        <span class="hint" id="ioMsg"></span>
       </div>
+    </section>
+    <section class="card io" id="exp" hidden>
+      <p class="hint" id="expMsg"></p>
+      <div class="actions"><button id="expClose">Sluiten</button></div>
+    </section>
+  </div>
+
+  <main class="work">
+    <section class="canvas card">
+      <div class="ctxbar" id="drawbar"><span class="hint" id="viewHint">Klik op een kring om ze te bewerken, op + om er een toe te voegen.</span></div>
       <div class="drawbox" id="drawbox"></div>
       <div id="planbox" hidden>
-        <div class="planbar" id="floors" aria-label="Verdieping"></div>
-        <div class="planbar">
-          <label class="inl" for="pKring">Kring <select id="pKring"></select></label>
-          <label class="inl" for="pKringNaam">Naam <input id="pKringNaam" class="kname" placeholder="Naam van de kring"></label>
+        <div class="ctxbar">
+          <div class="seg" id="floors" aria-label="Verdieping"></div>
           <span class="tools" role="group" aria-label="Gereedschap">
-            <button class="tbtn" data-tool="select">Selecteren</button>
+            <button class="tbtn" data-tool="select" title="Punten selecteren en verslepen">Selecteren</button>
             <button class="tbtn" data-tool="stopcontact">Stopcontact</button>
             <button class="tbtn" data-tool="lichtpunt">Lichtpunt</button>
             <button class="tbtn" data-tool="schakelaar">Schakelaar</button>
             <button class="tbtn" data-tool="toestel">Toestel</button>
+            <button class="tbtn" data-tool="muur">Muur</button>
           </span>
-          <label class="inl chk" for="scanToggle"><input type="checkbox" id="scanToggle"> Achtergrond tonen</label>
+          <label class="inl kringtool" for="pKring"><span class="sr">Kring</span><select id="pKring" title="Kring voor nieuwe punten"></select></label>
+          <label class="inl kringtool" for="pKringNaam"><span class="sr">Naam van de kring</span><input id="pKringNaam" class="kname" placeholder="Naam van de kring"></label>
+          <label class="inl" for="wDikte" id="wDikteL" hidden>Dikte <select id="wDikte"><option value="18">Buitenmuur (18)</option><option value="14">Binnenmuur (14)</option><option value="8">Dunne wand (8)</option></select></label>
+          <label class="inl chk" for="scanToggle"><input type="checkbox" id="scanToggle"> Scan</label>
         </div>
-        <p class="hint planhint" id="planHint"></p>
-        <p class="hint planhint" id="planEmpty" hidden></p>
-        <div class="planwrap"><svg id="planSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grondplan"></svg></div>
+        <div class="planwrap">
+          <svg id="planSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grondplan"></svg>
+          <p class="hint planempty" id="planEmpty" hidden></p>
+          <div class="planfoot">
+            <p class="hint planhint" id="planHint"></p>
+            <p class="planlegend" aria-label="Kleuren op het grondplan"><span class="s-stopcontact">Stopcontact</span><span class="s-lichtpunt">Lichtpunt</span><span class="s-schakelaar">Schakelaar</span><span class="s-toestel">Toestel</span><span class="lg-mine">Gekozen kring</span></p>
+          </div>
+        </div>
       </div>
       <div class="treebox" id="treebox" hidden><ul class="tree" id="tree"></ul></div>
-    </div>
-    <aside class="card edit" id="edit"></aside>
-  </section>
+    </section>
 
-  <div class="legend">
-    <span><span class="fase L1">L1</span> bruin</span>
-    <span><span class="fase L2">L2</span> zwart</span>
-    <span><span class="fase L3">L3</span> grijs</span>
-    <span><span class="pill controleren">controleren</span></span>
-    <span><span class="pill gepland">gepland</span></span>
-    <span><span class="pill vervalt">vervalt</span></span>
-  </div>
+    <!-- Zijpaneel: wat je kiest staat bovenaan, de gegevens van het schema eronder -->
+    <aside class="side">
+      <div class="card edit" id="edit"></div>
+      <details class="card schemainfo" id="schemaInfo" open>
+        <summary>Schema</summary>
+        <div class="meta">
+          <label for="mNaam">Naam schema<input id="mNaam"></label>
+          <label for="mBron">Bron en notities<input id="mBron"></label>
+          <label for="mNet">Net<select id="mNet"><option>3 x 400V + N</option><option>3 x 230V</option><option>1 x 230V</option></select></label>
+        </div>
+        <div class="summary" id="summary"></div>
+        <ul class="warns" id="warns"></ul>
+        <div class="legend">
+          <span><span class="fase L1">L1</span> bruin</span>
+          <span><span class="fase L2">L2</span> zwart</span>
+          <span><span class="fase L3">L3</span> grijs</span>
+          <span><span class="pill controleren">controleren</span></span>
+          <span><span class="pill gepland">gepland</span></span>
+          <span><span class="pill vervalt">vervalt</span></span>
+        </div>
+      </details>
+    </aside>
+  </main>
 </div>
 
 

@@ -4,6 +4,21 @@ Een editor in de browser voor het **eendraadschema** en de **situatieschema's** 
 
 Je tekent je installatie als een boom (aansluiting, differentiëlen, kasten, kringen) en zet per kring de stopcontacten, lichtpunten, schakelaars en toestellen op het grondplan van elke verdieping. Daarna exporteer je alles naar [eendraadschema.goethals-jacobs.be](https://eendraadschema.goethals-jacobs.be), dat het schema met de officiële symbolen tekent en er een PDF van maakt.
 
+![Het grondplan van de voorbeeldwoning in dræd, met stopcontacten, lichtpunten, schakelaars en toestellen in hun eigen kleur](docs/grondplan.png)
+
+## Zo ziet het eruit
+
+Alle afbeeldingen tonen de verzonnen voorbeeldwoning die dræd bij de start opent.
+
+| | |
+|---|---|
+| ![Eendraadschema met de kring C geselecteerd en het bewerkpaneel rechts](docs/tekening.png) | ![Grondplan met kring C gekozen: haar punten zijn omcirkeld, de andere punten zijn bleek](docs/grondplan-kring.png) |
+| **Tekening**: het eendraadschema. Klik op een kring om kaliber, kabel, fase en status aan te passen. | **Grondplan, één kring**: kies een kring en je ziet meteen welke punten erop hangen. |
+| ![Het muurgereedschap met een geselecteerde buitenmuur en haar maten in het zijpaneel](docs/muren.png) | ![De lijstweergave van de installatie als boom, met fase en status per kring](docs/lijst.png) |
+| **Muren**: sleep om een muur te tekenen, klik op een muur om haar maten te wijzigen. | **Lijst**: dezelfde installatie als boom, handig om snel te overlopen. |
+
+Op het grondplan heeft elke soort punt een eigen kleur: stopcontacten blauw, lichtpunten oranje, schakelaars groen en toestellen paars. Dat is een afspraak van dræd om het plan leesbaar te houden; het AREI legt alleen de symbolen vast. De export naar eendraadschema.goethals-jacobs.be blijft zwart-wit.
+
 ## Wat het doet
 
 - **Tekening**: het eendraadschema in de klassieke opbouw, met kaliber, kabel en fase per kring. Klik op een kring om ze te bewerken, op **+** om er een toe te voegen.
@@ -35,7 +50,7 @@ Bij de start zie je een verzonnen voorbeeldwoning. Kies **Nieuw** voor een leeg 
 
 Kies in het tabblad Grondplan **Verdieping beheren** en importeer een SVG, PNG of JPG. Een oude scan kan je als **achtergrond** toevoegen om bestaande punten over te nemen.
 
-Wil je dat punten op de muren aansluiten, dan heeft de verdieping een lijst `muren` nodig. Met `tools/plan_uit_muren.py` teken je uit zo'n lijst meteen een proper plan; zie `voorbeeld/plan-gelijkvloers.json`.
+Wil je dat punten op de muren aansluiten, dan heeft de verdieping een lijst `muren` nodig. Die teken je in het tabblad Grondplan met het gereedschap **Muur**: sleep om een muur te tekenen, klik op een muur om ze aan te passen of te verwijderen. Nieuwe muren lijnen uit op bestaande muren en het grondplan wordt meteen bijgewerkt. Met `tools/plan_uit_muren.py` teken je uit zo'n lijst meteen een proper plan; zie `voorbeeld/plan-gelijkvloers.json`.
 
 ## Projectbestand
 
@@ -64,6 +79,14 @@ Gewone HTML, CSS en JavaScript zonder buildstap. Zie `CLAUDE.md` voor de opbouw 
 ```sh
 node --test tests/*.test.mjs
 ```
+
+De afbeeldingen in `docs/` maak je opnieuw met een lokale server in de hoofdmap en Edge of Chrome:
+
+```sh
+node tools/schermafbeeldingen.mjs http://localhost:8000/
+```
+
+Het script opent altijd de voorbeeldwoning. Gebruik er nooit je eigen projectbestand voor: de afbeeldingen komen in de publieke repo.
 
 ## Licentie
 

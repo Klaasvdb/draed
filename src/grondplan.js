@@ -5,6 +5,7 @@ const PSOORT={stopcontact:"Stopcontact",lichtpunt:"Lichtpunt",schakelaar:"Schake
 const SCHAK=[["enkelpolig","Enkelpolig"],["wissel_enkel","Wissel"],["dubbelaansteking","Dubbele aansteking"],["dubbelpolig","Dubbelpolig"],["kruis_enkel","Kruis"],["dimschakelaar","Dimmer"],["rolluikschakelaar","Rolluik"]];
 const TOESTEL=[["Elektrische oven","Oven"],["Kookfornuis","Kookplaat / fornuis"],["Boiler","Boiler"],["Koelkast","Koelkast"],["Diepvriezer","Diepvriezer"],["Vaatwasmachine","Vaatwas"],["Wasmachine","Wasmachine"],["Droogkast","Droogkast"],["Microgolfoven","Microgolf"],["Verwarmingstoestel","Verwarming"],["Ketel","Cv-ketel"],["Aansluitpunt","Aansluitpunt"]];
 let floor="", tool="select", pKring="", selPt=null, showScan=false, drag=null, floorEdit=false;
+let selWall=null, wdraw=null, wDikte=18; // muurgereedschap: index van de gekozen muur, muur in aanmaak, dikte voor nieuwe muren
 try{floor=localStorage.getItem("draed-floor")||"";showScan=localStorage.getItem("draed-scan")==="1";}catch(e){}
 const planCache=new Map();
 function planHref(src){ if(!src)return ""; if(!src.trim().startsWith("<svg"))return src;
@@ -29,7 +30,7 @@ function renderPlan(){
   const FL=floors(); const F=FL.find(f=>f.id===floor)||FL[0];
   $("#floors").innerHTML=FL.map(f=>{const c=pts().filter(p=>p.verdieping===f.id).length;
     return `<button class="vbtn" data-floor="${f.id}" aria-selected="${!!F&&f.id===F.id}">${esc(f.naam)}${c?` <span class="cnt">${c}</span>`:""}</button>`;}).join("")+
-    `<button class="vbtn" id="floorAdd">+ Verdieping</button>`+(F?`<button class="vbtn" id="floorManage" aria-pressed="${floorEdit}">Verdieping beheren</button>`:"");
+    `<button class="vbtn" id="floorAdd">+ Verdieping</button>`+(F?`<button class="vbtn" id="floorManage" aria-pressed="${floorEdit}" title="Naam, grondplan en scan van deze verdieping">Beheren</button>`:"");
   const empty=$("#planEmpty");
   if(!F){$("#planSvg").innerHTML="";$("#planSvg").removeAttribute("viewBox");empty.hidden=false;empty.textContent="Dit project heeft nog geen verdiepingen. Voeg er een toe met + Verdieping.";return;}
   floor=F.id;
@@ -38,23 +39,66 @@ function renderPlan(){
   const ks=kringen(); if(pKring&&!ks.some(k=>k.id===pKring))pKring="";
   $("#pKring").innerHTML=`<option value="">Kies een kring</option>`+ks.map(k=>`<option value="${k.id}" ${k.id===pKring?"selected":""}>${esc(k.code||"–")} · ${esc(k.naam||"Kring")}</option>`).join("");
   document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool));
-  $("#planHint").textContent=tool==="select"?"Sleep een punt om het te verplaatsen, klik om het te bewerken."
+  $("#planHint").textContent=tool==="muur"?"Sleep om een muur te tekenen; ze lijnt uit op bestaande muren. Klik op een muur om ze aan te passen of te verwijderen."
+    :tool==="select"?"Sleep een punt om het te verplaatsen, klik om het te bewerken."
     :(pKring?`Klik op het plan om een ${PSOORT[tool].toLowerCase()} op kring ${(find(pKring)?.n.code)||""} te zetten.`:"Kies eerst de kring waarop het punt komt.");
   const P=pts().filter(p=>p.verdieping===F.id);
   const spots=labelSpots(F.id,P,ptLabel,10.5,18);
   const items=P.map(p=>{const on=p.id===selPt, mine=p.kring===pKring, fit=fitPoint(F.id,p), b=spots[p.id].box;
-    return `<g class="pt ${on?"on":""} ${mine?"mine":""}" data-pt="${p.id}" transform="translate(${p.x},${p.y})">
-      <circle class="halo" r="24"/><g class="sym" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" transform="rotate(${fit.rot})">${symbol(p,fit.wall)}</g>
+    return `<g class="pt s-${p.soort} ${on?"on":""} ${mine?"mine":""}" data-pt="${p.id}" transform="translate(${p.x},${p.y})">
+      <circle class="halo" r="24"/><circle class="dot" r="15"/><g class="sym" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" transform="rotate(${fit.rot})">${symbol(p,fit.wall)}</g>
       <text class="plbl" x="${(b[0]-p.x+2).toFixed(1)}" y="${(b[3]-p.y-3).toFixed(1)}" font-size="17">${esc(ptLabel(p))}</text></g>`;}).join("");
   const kn=$("#pKringNaam"), kk=pKring&&find(pKring);
   kn.disabled=!kk; if(document.activeElement!==kn)kn.value=kk?kk.n.naam||"":"";
   $("#planSvg").setAttribute("viewBox",`0 0 ${F.w} ${F.h}`);
   $("#planSvg").innerHTML=`${showScan&&F.achtergrond?`<image href="${F.achtergrond}" width="${F.w}" height="${F.h}" opacity=".35"/>`:""}
-    ${F.plan?`<image class="walls" href="${planHref(F.plan)}" width="${F.w}" height="${F.h}"/>`:`<rect x="1" y="1" width="${F.w-2}" height="${F.h-2}" fill="none" stroke="#C9D1D9" stroke-width="2" stroke-dasharray="10 8"/>`}<rect class="hitbg" width="${F.w}" height="${F.h}" fill="transparent"/>${items}`;
+    ${F.plan?`<image class="walls" href="${planHref(F.plan)}" width="${F.w}" height="${F.h}"/>`:`<rect x="1" y="1" width="${F.w-2}" height="${F.h-2}" fill="none" stroke="#C9D1D9" stroke-width="2" stroke-dasharray="10 8"/>`}<rect class="hitbg" width="${F.w}" height="${F.h}" fill="transparent"/>${items}${tool==="muur"?wallLayer(F):""}`;
+  $("#planSvg").classList.toggle("wallmode",tool==="muur");
+  $("#planSvg").classList.toggle("haskring",!!pKring&&tool!=="muur");
   $("#planSvg").style.cursor=tool==="select"?"default":"crosshair";
+  document.querySelectorAll(".kringtool").forEach(el=>el.hidden=tool==="muur");
+  $("#wDikteL").hidden=tool!=="muur"; $("#wDikte").value=String(wDikte);
 }
 function svgPoint(e){const s=$("#planSvg"),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const r=pt.matrixTransform(s.getScreenCTM().inverse());return {x:Math.round(r.x),y:Math.round(r.y)};}
+// Muurlaag in het muurgereedschap: elke muur klikbaar, de gekozen muur gemarkeerd, plus de voorvertoning tijdens het slepen
+function wallLayer(F){
+  return `<g class="wlayer">`+(F.muren||[]).map((w,i)=>{const [x,y,wd,ht]=wallRect(w);
+    return `<rect class="wall ${i===selWall?"on":""}" data-wall="${i}" x="${x-3}" y="${y-3}" width="${wd+6}" height="${ht+6}"/>`;}).join("")+
+    `<rect id="wallPrev" class="wprev" width="0" height="0"/></g>`;
+}
+function setWallPrev(w){const r=$("#wallPrev");if(!r)return;const [x,y,wd,ht]=w?wallRect(w):[0,0,0,0];
+  r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",wd);r.setAttribute("height",ht);}
+function changeWalls(fn){const F=floorById(floor);if(!F)return;F.muren=F.muren||[];fn(F.muren);syncPlanWalls(F);touch(false);renderPlan();renderEdit();}
+function deleteWall(){if(selWall===null)return;const i=selWall;selWall=null;changeWalls(M=>M.splice(i,1));}
+function wallDown(e){
+  const s=svgPoint(e), hit=e.target.closest("[data-wall]");
+  wdraw={start:wallSnap(floor,s.x,s.y),raw:s,hit:hit?+hit.dataset.wall:null,wall:null};
+  $("#planSvg").setPointerCapture(e.pointerId);e.preventDefault();
+}
+function wallMove(e){
+  const s=svgPoint(e); if(Math.hypot(s.x-wdraw.raw.x,s.y-wdraw.raw.y)<6&&!wdraw.wall)return;
+  wdraw.wall=makeWall(floor,wdraw.start,wallSnap(floor,s.x,s.y),wDikte); setWallPrev(wdraw.wall);
+}
+function wallUp(){
+  const d=wdraw; wdraw=null; if(!d)return;
+  const w=d.wall; setWallPrev(null);
+  if(w&&w[2]-w[1]>=10){changeWalls(M=>{M.push(w);selWall=M.length-1;});return;}
+  selWall=d.hit; renderPlan(); renderEdit(); // gewoon een klik: muur kiezen of keuze wissen
+}
+function renderWallEdit(box){
+  const F=floorById(floor), w=F&&(F.muren||[])[selWall]; if(!w)return false;
+  const h=w[0]==="h", f=(k,lbl)=>`<label for="w${k}">${lbl}<input id="w${k}" type="number" step="1" data-w="${k}" value="${w[k]}"></label>`;
+  box.innerHTML=`<h2>Muur ${selWall+1} · ${h?"horizontaal":"verticaal"}</h2>
+  <p class="hint">${esc(F.naam)} · lengte ${Math.round(w[2]-w[1])}, dikte ${w[4]}</p>
+  <div class="fields">
+    ${f(1,h?"Van x":"Van y")}${f(2,h?"Tot x":"Tot y")}${f(3,h?"Middellijn y":"Middellijn x")}${f(4,"Dikte")}
+  </div>
+  <div class="actions"><button class="danger" id="wDel">Verwijder muur</button><button id="wDone">Klaar</button></div>
+  <p class="hint">Delete wist de gekozen muur. Ctrl+Z zet ze terug.</p>`;
+  return true;
+}
 function planDown(e){
+  if(tool==="muur"){wallDown(e);return;}
   const g=e.target.closest("[data-pt]");
   if(g){const p=pts().find(q=>q.id===g.dataset.pt);if(!p)return;selPt=p.id;sel=null;pKring=p.kring;
     const s=svgPoint(e);drag={p,dx:s.x-p.x,dy:s.y-p.y,moved:false};$("#planSvg").setPointerCapture(e.pointerId);renderPlan();renderEdit();e.preventDefault();return;}
@@ -64,9 +108,9 @@ function planDown(e){
   const p={id:uid(),kring:pKring,soort:tool,aantal:"1",variant:tool==="schakelaar"?"enkelpolig":tool==="toestel"?"Aansluitpunt":"",verdieping:floor,x:s.x,y:s.y};
   pts().push(p);if(snapPoint(floor,p))spreadPoint(floor,p,pts());selPt=p.id;sel=null;touch(false);renderPlan();renderEdit();
 }
-function planMove(e){if(!drag)return;const s=svgPoint(e);drag.p.x=s.x-drag.dx;drag.p.y=s.y-drag.dy;drag.moved=true;
+function planMove(e){if(wdraw){wallMove(e);return;}if(!drag)return;const s=svgPoint(e);drag.p.x=s.x-drag.dx;drag.p.y=s.y-drag.dy;drag.moved=true;
   const g=document.querySelector(`[data-pt="${drag.p.id}"]`);if(g)g.setAttribute("transform",`translate(${drag.p.x},${drag.p.y})`);}
-function planUp(){if(drag&&drag.moved){const p=drag.p;if(snapPoint(p.verdieping,p))spreadPoint(p.verdieping,p,pts());touch(false);}drag=null;}
+function planUp(){if(wdraw){wallUp();return;}if(drag&&drag.moved){const p=drag.p;if(snapPoint(p.verdieping,p))spreadPoint(p.verdieping,p,pts());touch(false);}drag=null;}
 function renderPointEdit(box){
   const p=pts().find(q=>q.id===selPt); if(!p)return false;
   const ks=kringen(), F=floorById(p.verdieping);
@@ -121,3 +165,5 @@ async function importPlan(file,asBackground){
   touch(false);renderPlan();renderEdit();
 }
 
+// Zoals changeWalls, maar zonder het bewerkpaneel te herschrijven: de focus blijft in het veld waarin je typt
+function changeWallsKeep(fn){const F=floorById(floor);if(!F)return;F.muren=F.muren||[];fn(F.muren);syncPlanWalls(F);touch(false);renderPlan();}

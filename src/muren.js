@@ -58,3 +58,35 @@ function labelSpots(f,P,labelOf,charW,h){
 }
 
 
+
+// ---- Muren tekenen ----
+// Het grondplan blijft één SVG. De muren staan erin als een groep <g fill="#2B2F33">, zoals tools/plan_uit_muren.py ze schrijft;
+// na elke wijziging aan verdieping.muren schrijven we die groep opnieuw, zodat plan, export en muurlogica gelijk lopen.
+const WALLFILL="#2B2F33", WALLGRID=5, WALLSNAP=14;
+const wallRect=([ax,a,b,c,t])=>ax==="h"?[a,c-t/2,b-a,t]:[c-t/2,a,t,b-a];
+function wallsSvg(M){return `<g fill="${WALLFILL}">`+M.map(w=>{const [x,y,wd,ht]=wallRect(w);return `<rect x="${x}" y="${y}" width="${wd}" height="${ht}"/>`;}).join("")+`</g>`;}
+function syncPlanWalls(F){
+  const g=wallsSvg(F.muren||[]), p=(F.plan||"").trim(), RE=/<g fill="#2B2F33"[^>]*>[^]*?<\/g>/;
+  const open=`<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}" viewBox="0 0 ${F.w} ${F.h}">`;
+  if(!p)F.plan=open+g+`</svg>`;
+  else if(p.startsWith("<svg"))F.plan=RE.test(p)?p.replace(RE,()=>g):p.replace(/<\/svg>\s*$/,()=>g+`</svg>`);
+  else F.plan=open+`<image href="${p}" width="${F.w}" height="${F.h}"/>`+g+`</svg>`; // een PNG of JPG: muren erbovenop
+}
+// Een punt richten op bestaande muren binnen WALLSNAP, anders op het raster.
+// Middellijnen gaan voor op uiteinden: zo sluit een nieuwe muur aan op de dwarse muur en niet net ernaast.
+function wallSnap(f,x,y){
+  const pick=(v,cands)=>{let best=null,bd=WALLSNAP;for(const c of cands){const d=Math.abs(v-c);if(d<bd){bd=d;best=c;}}return best;};
+  const W=wallsOf(f), mid=ax=>W.filter(w=>w[0]===ax).map(w=>w[3]), ends=ax=>W.filter(w=>w[0]===ax).flatMap(w=>[w[1],w[2]]);
+  const sx=pick(x,mid("v"))??pick(x,ends("h")), sy=pick(y,mid("h"))??pick(y,ends("v"));
+  return {x:sx??Math.round(x/WALLGRID)*WALLGRID, y:sy??Math.round(y/WALLGRID)*WALLGRID};
+}
+// Muur van s naar e: horizontaal of verticaal volgens de grootste verplaatsing.
+// Eindigt ze op de middellijn van een dwarse muur, dan loopt ze door tot de buitenkant, zodat hoeken dicht zijn.
+function makeWall(f,s,e,t){
+  const w=Math.abs(e.x-s.x)>=Math.abs(e.y-s.y)?["h",Math.min(s.x,e.x),Math.max(s.x,e.x),s.y,t]:["v",Math.min(s.y,e.y),Math.max(s.y,e.y),s.x,t];
+  for(const [ax,a,b,c,ot] of wallsOf(f)){
+    if(ax===w[0]||w[3]<a-ot||w[3]>b+ot)continue;
+    if(w[1]===c)w[1]=c-ot/2; if(w[2]===c)w[2]=c+ot/2;
+  }
+  return w;
+}

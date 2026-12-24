@@ -1,7 +1,7 @@
 function drawOnly(){$("#drawbox").innerHTML=drawSVG(cur(),UIC);}
 function setView(v){view=v;try{localStorage.setItem("draed-view",v);}catch(e){}
   $("#vDraw").setAttribute("aria-selected",v==="draw");$("#vList").setAttribute("aria-selected",v==="list");$("#vPlan").setAttribute("aria-selected",v==="plan");
-  $("#drawbox").hidden=v!=="draw";$("#treebox").hidden=v!=="list";$("#planbox").hidden=v!=="plan";
+  $("#drawbox").hidden=v!=="draw";$("#drawbar").hidden=v!=="draw";$("#treebox").hidden=v!=="list";$("#planbox").hidden=v!=="plan";
   $("#viewHint").textContent=v==="plan"?"":"Klik op een kring om ze te bewerken, op + om er een toe te voegen.";
   renderPlan();}
 function walk(n,fn,parent=null,depth=0){fn(n,parent,depth);(n.children||[]).forEach(c=>walk(c,fn,n,depth+1));}
@@ -41,8 +41,8 @@ function renderSummary(){
 }
 function opt(list,v){return list.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o||"–"];return `<option value="${esc(val)}" ${String(v)===String(val)?"selected":""}>${esc(lab)}</option>`}).join("");}
 function renderEdit(){
-  const box=$("#edit"); if(selPt&&renderPointEdit(box))return; if(floorEdit&&view==="plan"&&renderFloorEdit(box))return; const f=sel&&find(sel);
-  if(!f){box.innerHTML=`<h2>Kies een toestel</h2><p class="hint">Klik links op een kring, differentieel of kast om de gegevens aan te passen. Van daaruit voeg je ook kringen toe.</p>`;return;}
+  const box=$("#edit"); if(selWall!==null&&view==="plan"&&tool==="muur"&&renderWallEdit(box))return; if(selPt&&renderPointEdit(box))return; if(floorEdit&&view==="plan"&&renderFloorEdit(box))return; const f=sel&&find(sel);
+  if(!f){box.innerHTML=`<h2>Niets gekozen</h2><p class="hint">Klik op een kring, differentieel of kast om ze te bewerken. Van daaruit voeg je ook kringen toe.</p>`;return;}
   const n=f.n, s=n.soort, isRoot=!f.p;
   const show=k=>({polen:s!=="kast"&&s!=="klem",In:["automaat","diff","scheider"].includes(s),curve:s==="automaat",idn:s==="diff",difftype:s==="diff",
     kabel:["automaat","voeding"].includes(s),plaatsing:s==="automaat",fase:["automaat","klem"].includes(s),punten:s==="automaat"})[k]!==false;
