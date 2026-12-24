@@ -6,6 +6,8 @@
 <title>dræd</title>
 <meta name="description" content="dræd: editor voor eendraadschema's en situatieschema's volgens het AREI, met export naar eendraadschema.goethals-jacobs.be">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="icon" href="src/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="src/icoon-180.png">
 <link rel="stylesheet" href="src/stijl.css">
 </head>
 <body>
@@ -20,6 +22,7 @@
       <button class="vbtn" id="vDraw" role="tab">Tekening</button>
       <button class="vbtn" id="vPlan" role="tab">Grondplan</button>
       <button class="vbtn" id="vList" role="tab">Lijst</button>
+      <button class="vbtn" id="vKast" role="tab">Kasten</button>
     </div>
     <div class="save">
       <button class="ibtn" id="undoBtn" title="Ongedaan maken (Ctrl+Z)" aria-label="Ongedaan maken" disabled>↶</button>
@@ -31,6 +34,7 @@
         <div class="menupop" role="menu">
           <button id="newBtn" role="menuitem">Nieuw project</button>
           <button id="saveAsBtn" role="menuitem" title="Ctrl+Shift+S">Bewaren als…</button>
+          <button id="localBtn" role="menuitem" hidden>Kopie op dit toestel bewaren</button>
           <hr>
           <button id="edsBtn" role="menuitem" title="Bestand voor eendraadschema.goethals-jacobs.be">Exporteer .eds</button>
           <button id="svgBtn" role="menuitem">Tekening als SVG</button>
@@ -53,6 +57,15 @@
       <p class="hint" id="confirmTxt"></p>
       <div class="actions"><button class="danger armed" id="confirmYes">Doorgaan</button><button id="confirmNo">Annuleren</button></div>
     </section>
+    <section class="card io" id="projects" hidden>
+      <h2>Projecten op de server</h2>
+      <div class="projlist" id="projList"></div>
+      <div class="actions"><button id="projFile">Bestand op dit toestel openen</button><button id="projClose">Sluiten</button></div>
+    </section>
+    <form class="card io" id="saveName" hidden>
+      <label for="projName">Bewaren op de server als<input id="projName" maxlength="60" required autocomplete="off"></label>
+      <div class="actions"><button class="primary" type="submit">Bewaren</button><button type="button" id="nameNo">Annuleren</button></div>
+    </form>
     <section class="card io" id="io" hidden>
       <p class="hint">Kopieer de JSON als back-up, of plak hier een eerder bewaarde versie en importeer ze.</p>
       <textarea id="ioText" spellcheck="false" aria-label="Schema als JSON"></textarea>
@@ -82,11 +95,15 @@
             <button class="tbtn" data-tool="lichtpunt">Lichtpunt</button>
             <button class="tbtn" data-tool="schakelaar">Schakelaar</button>
             <button class="tbtn" data-tool="toestel">Toestel</button>
+            <button class="tbtn" data-tool="kast" title="Een schakel- en verdeelbord op het plan zetten">Kast</button>
             <button class="tbtn" data-tool="muur">Muur</button>
+            <button class="tbtn" data-tool="deur">Deur</button>
+            <button class="tbtn" data-tool="raam">Raam</button>
           </span>
           <label class="inl kringtool" for="pKring"><span class="sr">Kring</span><select id="pKring" title="Kring voor nieuwe punten"></select></label>
           <label class="inl kringtool" for="pKringNaam"><span class="sr">Naam van de kring</span><input id="pKringNaam" class="kname" placeholder="Naam van de kring"></label>
           <label class="inl" for="wDikte" id="wDikteL" hidden>Dikte <select id="wDikte"><option value="18">Buitenmuur (18)</option><option value="14">Binnenmuur (14)</option><option value="8">Dunne wand (8)</option></select></label>
+          <label class="inl chk" for="kleurToggle" title="Kleur de punten per kring in plaats van per soort"><input type="checkbox" id="kleurToggle"> Kleur per kring</label>
           <label class="inl chk" for="scanToggle"><input type="checkbox" id="scanToggle"> Scan</label>
         </div>
         <div class="planwrap">
@@ -94,11 +111,12 @@
           <p class="hint planempty" id="planEmpty" hidden></p>
           <div class="planfoot">
             <p class="hint planhint" id="planHint"></p>
-            <p class="planlegend" aria-label="Kleuren op het grondplan"><span class="s-stopcontact">Stopcontact</span><span class="s-lichtpunt">Lichtpunt</span><span class="s-schakelaar">Schakelaar</span><span class="s-toestel">Toestel</span><span class="lg-mine">Gekozen kring</span></p>
+            <p class="planlegend" id="planLegend" aria-label="Kleuren op het grondplan"><span class="s-stopcontact">Stopcontact</span><span class="s-lichtpunt">Lichtpunt</span><span class="s-schakelaar">Schakelaar</span><span class="s-toestel">Toestel</span><span class="s-kast">Kast</span><span class="lg-mine">Gekozen kring</span></p>
           </div>
         </div>
       </div>
       <div class="treebox" id="treebox" hidden><ul class="tree" id="tree"></ul></div>
+      <div class="kastbox" id="kastbox" hidden></div>
     </section>
 
     <!-- Zijpaneel: wat je kiest staat bovenaan, de gegevens van het schema eronder -->
@@ -130,9 +148,12 @@
 <script src="src/core.js"></script>
 <script src="src/tekening.js"></script>
 <script src="src/muren.js"></script>
+<script src="src/openingen.js"></script>
 <script src="src/export-eds.js"></script>
 <script src="src/grondplan.js"></script>
+<script src="src/kasten.js"></script>
 <script src="src/editor.js"></script>
+<script src="src/server.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>

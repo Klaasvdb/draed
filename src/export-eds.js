@@ -30,10 +30,13 @@ function toEDS(schema,verdiepingen,net){
     if(p.soort==="schakelaar")return {type:"Schakelaars",aantal_schakelaars:"1",type_schakelaar:p.variant||"enkelpolig",adres:"",heeft_signalisatielampje:false,is_halfwaterdicht:false,heeft_verklikkerlampje:false,is_trekschakelaar:false,normaalGesloten:false,sturing:"",autonr:"auto",nr:""};
     return {type:p.variant||"Aansluitpunt",adres:"",heeft_accumulatie:false,autonr:"auto",nr:""};
   }
+  // een kast op het grondplan verwijst naar het bord zelf, met haar naam als label
+  const kastLbl={};
+  function kastEl(id,el,naam){for(const p of P)if(p.soort==="kast"&&p.kring===id){ptEl[p.id]=el;kastLbl[p.id]=naam||"Kast";}}
   function emit(nodes,parent,indent){
     for(const n of live(nodes)){
       if(n.soort==="klem"){emit(n.children,parent,indent);continue;}
-      if(n.soort==="kast"){const b=add(bord(n.naam,false),parent,indent);emit(n.children,b,indent+1);continue;}
+      if(n.soort==="kast"){const b=add(bord(n.naam,false),parent,indent);kastEl(n.id,b,n.naam);emit(n.children,b,indent+1);continue;}
       if(n.soort==="diff"){
         const id=add(kring({naam:n.code||"",bescherming:"differentieel",aantal_polen:pol(n.polen)||"2",amperage:String(n.In||""),
           differentieel_delta_amperage:String(n.idn||"30"),type_differentieel:dtype(n.difftype),kabel_is_aanwezig:false}),parent,indent);
@@ -62,6 +65,7 @@ function toEDS(schema,verdiepingen,net){
     differentieel_is_selectief:false,kortsluitvermogen:"",adres:"",huishoudelijk:true,fase:"",normaalGesloten:false,newPage:false,autonr:"manueel"};
   const a=add(aans,0,0);
   const b=add(bord("Hoofdkast",true),a,1);
+  kastEl(root.id,b,"Hoofdkast");
   emit(fold?fold.children:top,b,2);
 
   // situatieschema: een pagina per verdieping met het grondplan als achtergrond
@@ -75,14 +79,14 @@ function toEDS(schema,verdiepingen,net){
       adrestype:"manueel",adres:"",adreslocation:"rechts",rotate:0,scale:S,movable:false,
       svg:plan.trim().startsWith("<svg")?plan:`<svg width="${w}" height="${h}"><image href="${plan}" width="${w}" height="${h}"/></svg>`,electroItemId:null});
     const FP=P.filter(p=>p.verdieping===f&&ptEl[p.id]);
-    const geo=typeof fitPoint==="function", spots=geo?labelSpots(f,FP,p=>"X.00",10.5,18):{};
+    const geo=typeof fitPoint==="function", spots=geo?labelSpots(f,FP,p=>kastLbl[p.id]||"X.00",10.5,18):{};
     for(const p of FP){
       let x=M+p.x*S,y=M+p.y*S,rot=0,loc="rechts";
       if(geo){const r=fitPoint(f,p);rot=r.rot;const sd=spots[p.id].side;loc={rechts:"rechts",links:"links",boven:"boven",onder:"onder",rechtsboven:"rechts",rechtsonder:"rechts"}[sd];
         // het symbool van de tool is groter: schuif het centrum weg van de muur zodat het lijntje de muur raakt
         if(r.wall){const extra=(p.soort==="schakelaar"?5:TOOLSTEM)-16*S;const dx={0:1,90:0,180:-1,270:0}[rot],dy={0:0,90:1,180:0,270:-1}[rot];x+=dx*extra;y+=dy*extra;}}
       let lx=x+18,ly=y; if(geo){const b=spots[p.id].box;lx=M+(b[0]+b[2])/2*S;ly=M+(b[1]+b[3])/2*S;}
-      els.push({page:i+1,posx:x,posy:y,labelposx:lx,labelposy:ly,labelfontsize:11,adrestype:"auto",adres:null,adreslocation:loc,
+      els.push({page:i+1,posx:x,posy:y,labelposx:lx,labelposy:ly,labelfontsize:11,adrestype:kastLbl[p.id]?"manueel":"auto",adres:kastLbl[p.id]||null,adreslocation:loc,
         rotate:rot,scale:0.7,movable:true,svg:"",electroItemId:ptEl[p.id]});}
   });
   const out={length:data.length,data,active,id:ids,curid:next,sitplanjson:{numPages:Math.max(1,verdiepingen.length),activePage:1,defaults:{fontsize:11,scale:0.7,rotate:0},elements:els},

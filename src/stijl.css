@@ -1,23 +1,16 @@
 /* Layout: werkbank met links de boom van het schema (bord -> toestel -> kring), rechts het bewerkpaneel */
+/* Zacht wit thema: warm gebroken wit, altijd licht, ook als het toestel op donker staat */
 :root{
-  --bg:#F3F5F7; --panel:#FFFFFF; --fg:#16202A; --muted:#5B6773; --line:#C9D1D9; --soft:#E7ECF1;
-  --accent:#1F5FA8; --accent-soft:#E3EDF8;
+  color-scheme:light;
+  --bg:#F8F6F2; --panel:#FFFEFC; --fg:#2B2E33; --muted:#666A6F; --line:#E2DDD5; --soft:#F1EEE8;
+  --shadow:0 8px 28px rgba(70,58,40,.12); --shadow-soft:0 1px 3px rgba(70,58,40,.05);
+  --accent:#2F659F; --accent-soft:#E8EFF6;
   --ok:#2E7D4F; --ok-soft:#E2F2E8; --warn:#9A6200; --warn-soft:#FCF0D7; --plan:#5B4BB5; --plan-soft:#ECE9FA; --gone:#8A3B2E; --gone-soft:#F7E6E2;
   --L1:#8B4513; --L2:#2B2B2B; --L3:#7A7A76;
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:"Barlow","Segoe UI",Arial,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#11161C; --panel:#18202A; --fg:#E4EAF0; --muted:#97A3AF; --line:#33404D; --soft:#222C37;
-  --accent:#6FA6E8; --accent-soft:#1D2D42;
-  --ok:#6CC891; --ok-soft:#18301F; --warn:#E5B354; --warn-soft:#352812; --plan:#A99CF0; --plan-soft:#27223F; --gone:#E28C7B; --gone-soft:#3A201B;
-  --L1:#C9844F; --L2:#D8D8D4; --L3:#9C9C97; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#11161C; --panel:#18202A; --fg:#E4EAF0; --muted:#97A3AF; --line:#33404D; --soft:#222C37;
-  --accent:#6FA6E8; --accent-soft:#1D2D42;
-  --ok:#6CC891; --ok-soft:#18301F; --warn:#E5B354; --warn-soft:#352812; --plan:#A99CF0; --plan-soft:#27223F; --gone:#E28C7B; --gone-soft:#3A201B;
-  --L1:#C9844F; --L2:#D8D8D4; --L3:#9C9C97; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
@@ -37,12 +30,12 @@ h1{font-family:var(--f-body);font-weight:600;font-size:14px;margin:0;line-height
 .menu summary::-webkit-details-marker{display:none}
 .menu summary::after{content:" ▾";font-size:11px}
 .menu[open] summary{border-color:var(--accent)}
-.menupop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;display:grid;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menupop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;display:grid;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
 .menupop button{border:0;text-align:left;font-weight:500;padding:7px 10px}
 .menupop button:hover{background:var(--soft)}
 .menupop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .banners{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:20;display:grid;gap:8px;width:min(640px,calc(100vw - 24px))}
-.banners .card{box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.banners .card{box-shadow:var(--shadow)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .state{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .state i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
@@ -64,14 +57,14 @@ button.danger{color:var(--gone)} button.danger.armed{background:var(--gone);colo
 .warns li{font-size:14px;background:var(--warn-soft);color:var(--fg);border-left:3px solid var(--warn);padding:6px 10px;border-radius:0 4px 4px 0}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;min-height:0}
 .canvas{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.canvas>.drawbox,.canvas>.treebox,.canvas>#planbox{flex:1;min-height:0}
+.canvas>.drawbox,.canvas>.treebox,.canvas>.kastbox,.canvas>#planbox{flex:1;min-height:0}
 #planbox{display:flex;flex-direction:column}
 .side{min-height:0;overflow:auto;display:grid;gap:10px;align-content:start}
 .schemainfo{padding:10px 16px 14px;display:grid;gap:10px}
 .schemainfo summary{font-family:var(--f-display);font-weight:700;font-size:18px;cursor:pointer}
 .schemainfo[open] summary{margin-bottom:2px}
 @media (max-width:900px){.app{height:auto;min-height:100dvh}.appbar{flex-wrap:wrap}.work{grid-template-columns:minmax(0,1fr)}.canvas{height:80vh}.side{overflow:visible}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-soft)}
 .treebox{padding:12px 8px 16px;overflow-x:auto}
 ul.tree{list-style:none;margin:0;padding:0}
 ul.tree ul{list-style:none;margin:0 0 0 17px;padding:0 0 0 14px;border-left:1.5px solid var(--line)}
@@ -106,13 +99,31 @@ textarea{resize:vertical;min-height:64px}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .io{padding:16px;display:grid;gap:10px}
 .io textarea{font-family:var(--f-mono);font-size:12px;min-height:160px}
+.io h2{font-family:var(--f-display);font-size:20px;margin:0}
+.projlist{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.projlist button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:left}
+.kastbox{overflow:auto;padding:16px;display:grid;gap:28px;align-content:start}
+.kast{display:grid;gap:10px;min-width:0}
+.kast header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.kast h2{margin:0}
+.kast .kastnaam{border:0;background:none;padding:0;font-family:var(--f-display);font-weight:700;font-size:22px}
+.kast .kastnaam:hover{color:var(--accent)}
+.kast .kastplan{margin-left:auto;font-size:13px;padding:5px 10px}
+.kast svg{display:block}
+.kasttabel{overflow-x:auto}
+.kast table{border-collapse:collapse;width:100%;font-size:13px}
+.kast th{text-align:left;font-size:12px;color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--line)}
+.kast td{padding:5px 8px;border-bottom:1px solid var(--soft)}
+.kast td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.krow{cursor:pointer} .krow:hover{background:var(--soft)} .krow.sel{background:var(--accent-soft)}
+.krow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;color:var(--muted);align-items:center}
 @media (max-width:560px){.fields{grid-template-columns:minmax(0,1fr)}}
 .leftcol{min-width:0;overflow:hidden}
 .viewbar{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;flex:0 0 auto}
 .viewbar .vbtn{border:0}
 .vbtn{font-size:13px;padding:5px 12px;border-radius:999px;background:none}
-.vbtn[aria-selected="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.vbtn[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
 .drawbox{overflow:auto;padding:8px;background:var(--panel)}
 .treebox{overflow:auto}
 .drawbox svg{display:block}
@@ -128,39 +139,41 @@ label.chk input{width:auto}
 .tools{display:flex;flex-wrap:wrap;gap:4px}
 .tbtn{font-size:13px;padding:5px 10px}
 .tbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
-.planwrap{position:relative;flex:1;min-height:0;background:#fff}
-#planSvg{display:block;width:100%;height:100%;background:#fff;touch-action:none;color:#16202A}
+.planwrap{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+#planSvg{display:block;width:100%;flex:1;min-height:0;background:var(--panel);touch-action:none;color:var(--fg)}
 .planempty{position:absolute;inset:40% 10% auto;text-align:center}
-/* Hint en legende liggen als smalle strook over de onderrand van het plan */
-.planfoot{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px;pointer-events:none}
-.planfoot>*{background:rgba(255,255,255,.92);border:1px solid #DDE3E9;border-radius:6px;padding:4px 8px;color:#5B6773}
+/* Hint en legende staan als smalle strook onder het plan, zodat ze niets bedekken */
+.planfoot{flex:0 0 auto;padding:6px 8px 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px;pointer-events:none}
+.planfoot>*{padding:2px 4px;color:var(--muted)}
 .planhint:empty{display:none}
-#planSvg .pt{cursor:grab;color:#16202A}
-#planSvg .pt.mine{color:#1F5FA8}
+#planSvg .pt{cursor:grab;color:var(--fg)}
+#planSvg .pt.mine{color:var(--accent)}
 #planSvg .halo{fill:transparent}
-#planSvg .pt.on .halo{fill:rgba(31,95,168,.16);stroke:#1F5FA8;stroke-width:2}
+#planSvg .pt.on .halo{fill:rgba(47,101,159,.16);stroke:var(--accent);stroke-width:2}
 #planSvg .plbl{fill:currentColor;font-family:Arial,sans-serif;font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #planSvg.wallmode .pt{opacity:.35;pointer-events:none}
+#planSvg .opening{cursor:grab;fill:rgba(47,101,159,.1);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 3}
 #planSvg .wall{fill:transparent;cursor:pointer}
-#planSvg .wall:hover{fill:rgba(31,95,168,.18)}
-#planSvg .wall.on{fill:rgba(31,95,168,.35);stroke:#1F5FA8;stroke-width:2}
-#planSvg .wprev{fill:rgba(31,95,168,.55);pointer-events:none}
+#planSvg .wall:hover{fill:rgba(47,101,159,.18)}
+#planSvg .wall.on{fill:rgba(47,101,159,.35);stroke:var(--accent);stroke-width:2}
+#planSvg .wprev{fill:rgba(47,101,159,.55);pointer-events:none}
 /* Kleurencode van de punten op het grondplan (eigen afspraak van dræd, het AREI legt alleen de symbolen vast).
-   Het plan is altijd wit, dus deze kleuren gelden ook in donkere modus. */
+   Gekozen op een lichte achtergrond. */
 #planSvg .s-stopcontact,.planlegend .s-stopcontact{--pt:#1D5FD1}
 #planSvg .s-lichtpunt,.planlegend .s-lichtpunt{--pt:#C26A00}
 #planSvg .s-schakelaar,.planlegend .s-schakelaar{--pt:#15803D}
 #planSvg .s-toestel,.planlegend .s-toestel{--pt:#A3229A}
+#planSvg .s-kast,.planlegend .s-kast{--pt:#B3303A}
 #planSvg .pt,#planSvg .pt.mine{color:var(--pt)}
 #planSvg .dot{fill:#fff;fill-opacity:.85;stroke:var(--pt);stroke-opacity:.3;stroke-width:1.5}
 #planSvg .plbl{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 #planSvg.haskring .pt:not(.mine){opacity:.35}
 #planSvg .pt.mine .halo{stroke:var(--pt);stroke-width:2.5;stroke-dasharray:5 4}
-#planSvg .pt.on .halo{fill:rgba(31,95,168,.16);stroke:#1F5FA8;stroke-width:2.5;stroke-dasharray:none}
+#planSvg .pt.on .halo{fill:rgba(47,101,159,.16);stroke:var(--accent);stroke-width:2.5;stroke-dasharray:none}
 .planlegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:12px}
 .planlegend span{display:inline-flex;align-items:center;gap:6px}
 .planlegend span::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pt);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--pt)}
-.planlegend .lg-mine::before{background:transparent;border:2px dashed #5B6773;box-shadow:none;width:10px;height:10px}
+.planlegend .lg-mine::before{background:transparent;border:2px dashed var(--muted);box-shadow:none;width:10px;height:10px}
 /* De naam van de kring staat ook in het zijpaneel: op kleinere schermen laten we het veld in de werkbalk weg, zodat die op één regel blijft */
 @media (max-width:1600px){label[for="pKringNaam"]{display:none}}

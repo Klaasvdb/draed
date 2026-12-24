@@ -2,7 +2,7 @@
 const COL=46, SW=40, GAP=30, PAD=24, INW=130;
 const tw=(s,size=11)=>String(s||"").length*size*0.58;
 const vis=a=>(a||[]).filter(n=>n.status!=="vervalt").flatMap(n=>n.soort==="klem"?vis(n.children):[n]);
-function ptSummary(id){const P=(cur().punten||[]).filter(p=>p.kring===id);if(!P.length)return"";
+function ptSummary(id){const P=(cur().punten||[]).filter(p=>p.kring===id&&p.soort!=="kast");if(!P.length)return"";
   const c={};P.forEach(p=>{const k={stopcontact:"stopc.",lichtpunt:"lichtp.",schakelaar:"schak.",toestel:"toest."}[p.soort];c[k]=(c[k]||0)+1;});
   return Object.entries(c).map(([k,v])=>v+" "+k).join(" ");}
 const lbl=n=>[n.naam,ptSummary(n.id)||n.punten].filter(Boolean).join(", ");

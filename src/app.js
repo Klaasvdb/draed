@@ -10,7 +10,7 @@ function record(){const s=snapNow(); if(lastSnap===null){lastSnap=s;return;} if(
   fut=[]; lastSnap=s; lastKey=key; lastTime=now; undoState();}
 function undoState(){$("#undoBtn").disabled=!hist.length;$("#redoBtn").disabled=!fut.length;}
 function restore(s){data=JSON.parse(s);lastSnap=s;lastKey="";if(data.actief>=data.schemas.length)data.actief=0;
-  if(sel&&!find(sel))sel=null; if(selPt&&!pts().some(q=>q.id===selPt))selPt=null; if(selWall!==null&&!((floorById(floor)||{}).muren||[])[selWall])selWall=null;
+  if(sel&&!find(sel))sel=null; if(selPt&&!pts().some(q=>q.id===selPt))selPt=null; if(selWall!==null&&!((floorById(floor)||{}).muren||[])[selWall])selWall=null; if(selOp&&!gekozenOp())selOp=null; volgers=null;
   dirty=true;render();setState();undoState();
   keepDraft();}
 function undo(){if(!hist.length)return;fut.push(snapNow());restore(hist.pop());}
@@ -28,8 +28,9 @@ function moveTargets(n,parent){
 // ---- bestanden ----
 // Een project is één JSON-bestand (*.draed.json). Het blijft op je eigen computer: de editor leest en schrijft
 // het rechtstreeks (File System Access API in Chrome en Edge) of via openen en downloaden in andere browsers.
+// Draait dræd op een eigen server, dan gaan Openen en Bewaren via src/server.js naar die server.
 let fileHandle=null, fileName="", draftTimer=null;
-const FORMAAT="draed", VERSIE=2;
+const FORMAAT="draed", VERSIE=3; // 3: punten van de soort "kast", ramen en deuren per verdieping, en modules, rij en rijen bij toestellen en kasten (alle optioneel)
 function migrate(d){
   if(!d||!Array.isArray(d.schemas)||!d.schemas.length)throw new Error("Dit is geen dræd-project: er staat geen lijst 'schemas' in.");
   d.formaat=FORMAAT; d.versie=VERSIE;
@@ -46,10 +47,10 @@ function newProject(){
     schemas:[{id,naam:"Nieuw schema",bron:"",punten:[],root:{id:uid(),soort:"voeding",code:"",naam:"Aansluiting net",polen:"3N",In:"",curve:"",idn:"",difftype:"",kabel:"",plaatsing:"",fase:"",punten:"",status:"bestaand",opm:"",
       children:[{id:uid(),soort:"diff",code:"",naam:"Algemene differentieel",polen:"4P",In:"40",curve:"",idn:"300",difftype:"A",kabel:"",plaatsing:"",fase:"",punten:"",status:"bestaand",opm:"",children:[]}]}}]};
 }
-function keepDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem("draed-draft",JSON.stringify({fileName,data}));}catch(e){}},600);}
+function keepDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem("draed-draft",JSON.stringify({fileName,server,data}));}catch(e){}},600);}
 function clearDraft(){try{localStorage.removeItem("draed-draft");}catch(e){}}
 function load(d,name,handle){
-  data=migrate(d); fileName=name||""; fileHandle=handle||null; sel=null; selPt=null; selWall=null; floorEdit=false; floor="";
+  loadNr++; data=migrate(d); fileName=name||""; fileHandle=handle||null; server=null; sel=null; selPt=null; selWall=null; selOp=null; floorEdit=false; floor="";
   hist=[];fut=[];lastSnap=snapNow();dirty=false;render();setState();undoState();
   const db=$("#drawbox"); db.scrollTop=db.scrollHeight;
 }
@@ -57,14 +58,15 @@ function touch(rerenderTree=true){dirty=true;record();setState();if(rerenderTree
   keepDraft();}
 function setState(msg,cls){
   const st=$("#state"); st.className="state "+(cls||(dirty?"dirty":""));
-  $("#stateTxt").textContent=msg||(dirty?"Niet bewaard":fileName?"Bewaard":"Nog niet bewaard");
+  $("#stateTxt").textContent=msg||(dirty?"Niet bewaard":(online?server:fileName)?(online?"Bewaard op de server":"Bewaard"):"Nog niet bewaard");
   $("#fileTxt").textContent=fileName||"Nieuw project";
   $("#saveBtn").disabled=false;
 }
 const canPick=()=>typeof window.showOpenFilePicker==="function"&&typeof window.showSaveFilePicker==="function";
 const PICK={types:[{description:"dræd-project",accept:{"application/json":[".json"]}}]};
-function suggested(){return fileName||((cur().naam||"project").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").toLowerCase()||"project")+".draed.json";}
-async function openFile(){
+function suggested(){return server?server.naam+".draed.json":fileName||((cur().naam||"project").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").toLowerCase()||"project")+".draed.json";}
+function openFile(){if(online)showProjects();else return openLocal();}
+async function openLocal(){
   if(canPick()){try{const [h]=await showOpenFilePicker(PICK);const f=await h.getFile();load(JSON.parse(await f.text()),f.name,h);clearDraft();}
     catch(e){if(e&&e.name==="AbortError")return;setState(e.message||"Openen mislukt","err");}return;}
   $("#openInput").click();
@@ -72,6 +74,7 @@ async function openFile(){
 function download(text,name,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
 async function saveFile(asNew){
+  if(online){saveOnline(asNew);return;}
   const text=JSON.stringify(data,null,1);
   try{
     if(canPick()&&(asNew||!fileHandle)){fileHandle=await showSaveFilePicker({...PICK,suggestedName:suggested()});fileName=fileHandle.name;}
@@ -96,18 +99,18 @@ document.addEventListener("click",e=>{
   const mm=$("#moreMenu"); if(mm.open&&!e.target.closest("#moreMenu summary"))mm.open=false;
   const add=e.target.closest("[data-add]");
   if(add){const g=find(add.dataset.add);if(g){const b={id:uid(),soort:"automaat",code:"",naam:"Nieuwe kring",polen:"2P",In:"",curve:"",idn:"",difftype:"",kabel:"",plaatsing:"",fase:"",punten:"",status:"gepland",opm:"",children:[]};(g.n.children=g.n.children||[]).push(b);sel=b.id;touch();}return;}
-  const hit=e.target.closest("#drawbox [data-id]");
+  const hit=e.target.closest("#drawbox [data-id],#kastbox [data-id]");
   if(hit){sel=hit.dataset.id;selPt=null;const hn=find(sel);if(hn&&hn.n.soort==="automaat")pKring=sel;render();if(innerWidth<=900)$("#edit").scrollIntoView({behavior:"smooth",block:"start"});return;}
-  if(e.target.id==="vDraw"){setView("draw");return;} if(e.target.id==="vList"){setView("list");return;}
+  if(e.target.id==="vDraw"){setView("draw");return;} if(e.target.id==="vList"){setView("list");return;} if(e.target.id==="vKast"){setView("kast");return;}
   if(e.target.id==="vPlan"){const s=sel&&find(sel);if(s&&s.n.soort==="automaat")pKring=s.n.id;setView("plan");return;}
-  const fl=e.target.closest("[data-floor]"); if(fl){floor=fl.dataset.floor;selPt=null;selWall=null;try{localStorage.setItem("draed-floor",floor);}catch(er){}renderPlan();renderEdit();return;}
+  const fl=e.target.closest("[data-floor]"); if(fl){floor=fl.dataset.floor;selPt=null;selWall=null;selOp=null;try{localStorage.setItem("draed-floor",floor);}catch(er){}renderPlan();renderEdit();return;}
   if(e.target.id==="floorAdd"){const n=floors().length+1,id="v"+uid();floors().push({id,naam:"Verdieping "+n,w:1000,h:800,plan:"",muren:[],achtergrond:""});floor=id;floorEdit=true;selPt=null;touch(false);renderPlan();renderEdit();$("#vNaam")?.select();return;}
   if(e.target.id==="floorManage"){floorEdit=!floorEdit;selPt=null;renderPlan();renderEdit();return;}
   if(e.target.id==="vDone"){floorEdit=false;renderPlan();renderEdit();return;}
   if(e.target.id==="vScanDel"){const F=floorById(floor);if(F){F.achtergrond="";touch(false);renderPlan();renderEdit();}return;}
   if(e.target.id==="vDel"){const b=e.target;if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Zeker? Dit wist ook de punten";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");renderEdit();}},3500);return;}
     data.schemas.forEach(s=>{s.punten=(s.punten||[]).filter(p=>p.verdieping!==floor);});data.verdiepingen=floors().filter(f=>f.id!==floor);floor="";floorEdit=false;touch(false);renderPlan();renderEdit();return;}
-  const tb=e.target.closest("[data-tool]"); if(tb){tool=tb.dataset.tool;selWall=null;if(tool==="muur")selPt=null;renderPlan();renderEdit();return;}
+  const tb=e.target.closest("[data-tool]"); if(tb){tool=tb.dataset.tool;selWall=null;selOp=null;if(isBouw(tool))selPt=null;if(tool==="kast"){selPt=null;pKring="";kiesKast();}renderPlan();renderEdit();return;}
   if(e.target.id==="wDel"){deleteWall();return;}
   if(e.target.id==="wDone"){selWall=null;renderPlan();renderEdit();return;}
   if(e.target.id==="qDone"){selPt=null;renderPlan();renderEdit();return;}
@@ -121,7 +124,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="saveAsBtn"){saveFile(true);return;}
   if(e.target.id==="confirmYes"){const b=$("#confirm");b.hidden=true;b._yes&&b._yes();return;}
   if(e.target.id==="confirmNo"){$("#confirm").hidden=true;return;}
-  if(e.target.id==="draftYes"){const d=window._draft;$("#draft").hidden=true;if(d){load(d.data,d.fileName||"",null);dirty=true;setState();}return;}
+  if(e.target.id==="draftYes"){const d=window._draft;$("#draft").hidden=true;if(d){load(d.data,d.fileName||"",null);server=online&&d.server||null;dirty=true;keepDraft();setState();}return;}
   if(e.target.id==="draftNo"){$("#draft").hidden=true;clearDraft();return;}
   if(e.target.id==="svgBtn"){exportFile('<?xml version="1.0" encoding="UTF-8"?>\n'+drawSVG(cur(),PRINTC),fname("svg"),"svg");return;}
   if(e.target.id==="expClose"){$("#exp").hidden=true;return;}
@@ -155,7 +158,8 @@ document.addEventListener("keydown",e=>{
   if(mod&&!inField&&(e.key==="z"||e.key==="Z")&&!e.shiftKey){e.preventDefault();undo();return;}
   if(mod&&!inField&&((e.key==="y"||e.key==="Y")||((e.key==="z"||e.key==="Z")&&e.shiftKey))){e.preventDefault();redo();return;}
   if(selWall!==null&&tool==="muur"&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){deleteWall();e.preventDefault();return;}
-  if(selPt&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){cur().punten=pts().filter(q=>q.id!==selPt);selPt=null;touch(false);renderPlan();renderEdit();e.preventDefault();return;}const row=e.target.closest&&e.target.closest(".row");if(row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();row.click();}});
+  if(selOp&&isBouw(tool)&&view==="plan"&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){deleteOp();e.preventDefault();return;}
+  if(selPt&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){cur().punten=pts().filter(q=>q.id!==selPt);selPt=null;touch(false);renderPlan();renderEdit();e.preventDefault();return;}const row=e.target.closest&&e.target.closest(".row,.krow");if(row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();row.click();}});
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="mNaam"){cur().naam=t.value;touch(false);document.querySelector(`.tab[data-i="${data.actief}"]`).textContent=t.value||"Naamloos";return;}
@@ -164,12 +168,14 @@ document.addEventListener("input",e=>{
       const arr=f.p.children;arr.splice(arr.indexOf(f.n),1);(dst.n.children=dst.n.children||[]).push(f.n);touch();}return;}
   if(t.id==="pKringNaam"||t.id==="qKringNaam"){const kid=t.id==="pKringNaam"?pKring:(pts().find(x=>x.id===selPt)||{}).kring;const k=kid&&find(kid);
     if(k){k.n.naam=t.value;touch(false);const r=document.querySelector(`.row[data-id="${kid}"] .nm`);if(r)r.textContent=t.value||"Kring";}return;}
+  if(t.id==="pKring"&&tool==="kast"){pKast=t.value;renderPlan();return;}
   if(t.id==="pKring"){pKring=t.value;if(tool==="select")tool="stopcontact";renderPlan();return;}
+  if(t.id==="kleurToggle"){kringKleur=t.checked;try{localStorage.setItem("draed-kringkleur",kringKleur?"1":"0");}catch(er){}renderPlan();return;}
   if(t.id==="scanToggle"){showScan=t.checked;try{localStorage.setItem("draed-scan",showScan?"1":"0");}catch(er){}renderPlan();return;}
   if(t.id==="vNaam"){const F=floorById(floor);if(F){F.naam=t.value;touch(false);const b=document.querySelector(`[data-floor="${floor}"]`);if(b)b.firstChild.textContent=t.value||"Verdieping";}return;}
   if(t.id==="wDikte"){wDikte=+t.value||18;return;}
   if(t.dataset&&t.dataset.w&&selWall!==null){const v=parseFloat(t.value);if(!isFinite(v))return;const k=+t.dataset.w;
-    changeWallsKeep(M=>{const w=M[selWall];if(!w)return;w[k]=k===4?Math.max(1,v):v;if(w[1]>w[2])[w[1],w[2]]=[w[2],w[1]];});return;}
+    changeWallsKeep(M=>{const w=M[selWall];if(!w)return;const oud=[...w];w[k]=k===4?Math.max(1,v):v;if(w[1]>w[2])[w[1],w[2]]=[w[2],w[1]];if(k>2)openingenVolgen(floorById(floor),oud,w);});return;}
   if(t.id==="mNet"){data.net=t.value;touch(false);return;}
   if(t.type==="file")return;
   const q=t.dataset&&t.dataset.q;
@@ -205,7 +211,7 @@ async function loadDemo(){
 async function boot(){
   const ps=$("#planSvg");ps.addEventListener("pointerdown",planDown);ps.addEventListener("pointermove",planMove);ps.addEventListener("pointerup",planUp);ps.addEventListener("pointercancel",planUp);
   let draft=null; try{draft=JSON.parse(localStorage.getItem("draed-draft")||"null");}catch(e){}
-  await loadDemo();
+  if(!await bootServer())await loadDemo();
   if(draft&&draft.data){window._draft=draft;$("#draft").hidden=false;$("#draftTxt").textContent=`Er zijn niet-bewaarde wijzigingen${draft.fileName?` aan ${draft.fileName}`:""} van een vorige sessie.`;}
 }
 boot();

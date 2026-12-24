@@ -7,13 +7,27 @@ const TOESTEL=[["Elektrische oven","Oven"],["Kookfornuis","Kookplaat / fornuis"]
 let floor="", tool="select", pKring="", selPt=null, showScan=false, drag=null, floorEdit=false;
 let selWall=null, wdraw=null, wDikte=18; // muurgereedschap: index van de gekozen muur, muur in aanmaak, dikte voor nieuwe muren
 try{floor=localStorage.getItem("draed-floor")||"";showScan=localStorage.getItem("draed-scan")==="1";}catch(e){}
+let kringKleur=false; try{kringKleur=localStorage.getItem("draed-kringkleur")==="1";}catch(e){}
+// Kleur per kring: donker genoeg op wit, en opeenvolgende kringen verschillen sterk. De letter van de kring blijft altijd bepalend.
+const KRINGKLEUR=["#1D5FD1","#C2410C","#15803D","#A3229A","#8A6A00","#0E7C86","#BE123C","#5B3FC4","#4D7C0F","#B4236B","#0369A1","#92400E","#047857","#7E22CE","#A16207","#334E9C","#9F1239","#3F6212","#6B4A3A","#475569"];
+function kringKleuren(){const m=new Map(), met=new Set(pts().map(p=>p.kring)); // enkel kringen met punten tellen mee, zo blijven de kleuren het langst uniek
+  walk(cur().root,n=>{if(n.soort==="automaat"&&met.has(n.id))m.set(n.id,KRINGKLEUR[m.size%KRINGKLEUR.length]);}); return m;}
+let soortLegende="";
+function renderLegend(P,kl){
+  const el=$("#planLegend"); soortLegende=soortLegende||el.innerHTML;
+  if(!kl){if(el.dataset.kring){el.innerHTML=soortLegende;delete el.dataset.kring;}return;}
+  const hier=new Set(P.map(p=>p.kring)), kortNm=s=>s.length>22?s.slice(0,21).trim()+"…":s;
+  el.dataset.kring="1";
+  el.innerHTML=[...kl].filter(([id])=>hier.has(id)).map(([id,c])=>{const n=find(id).n;return `<span style="--pt:${c}" title="${esc(n.naam)}">${n.code?`<b>${esc(n.code)}</b> `:""}${esc(kortNm(n.naam||"Kring"))}</span>`;}).join("")+
+    (P.some(p=>p.soort==="kast")?`<span class="s-kast">Kast</span>`:"")||"Nog geen punten op deze verdieping";
+}
 const planCache=new Map();
 function planHref(src){ if(!src)return ""; if(!src.trim().startsWith("<svg"))return src;
   if(!planCache.has(src))planCache.set(src,"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(src)); return planCache.get(src);}
 const pts=()=>(cur().punten=cur().punten||[]);
 function kringen(){const r=[];walk(cur().root,n=>{if(n.soort==="automaat"&&n.status!=="vervalt")r.push(n);});return r;}
 function ptNr(p){return pts().filter(q=>q.kring===p.kring).indexOf(p)+1;}
-function ptLabel(p){const k=find(p.kring);return (k&&k.n.code?k.n.code:"?")+ptNr(p);}
+function ptLabel(p){if(p.soort==="kast")return kastNaam(p.kring);const k=find(p.kring);return (k&&k.n.code?k.n.code:"?")+ptNr(p);}
 function symbol(p,wall){
   const a=Math.max(1,Math.min(4,+p.aantal||1));
   if(p.soort==="lichtpunt")return `<path d="M-11 -11L11 11M-11 11L11 -11"/>`+(a>1?`<text x="12" y="-8" font-size="15" stroke="none" fill="currentColor">x${a}</text>`:"");
@@ -23,6 +37,7 @@ function symbol(p,wall){
     if(p.variant==="dimschakelaar")s+=`<path d="M-2 -12l6 0l-3 -6z" fill="currentColor"/>`;
     return s;}
   if(p.soort==="toestel")return `<rect x="-13" y="-13" width="26" height="26"/><text y="6" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">${esc((TOESTEL.find(t=>t[0]===p.variant)||["","T"])[1][0])}</text>`;
+  if(p.soort==="kast")return `<path d="M-16 0H-9M7 -12H13M7 -4H13M7 4H13M7 12H13"/><rect x="-9" y="-17" width="16" height="34"/>`;
   let s=`<path d="M-16 0H-6"/>`;for(let i=0;i<a;i++)s+=`<path d="M${4+i*8} -12A12 12 0 0 0 ${4+i*8} 12"/>`;return s;
 }
 function renderPlan(){
@@ -37,26 +52,31 @@ function renderPlan(){
   empty.hidden=!!F.plan; if(!F.plan)empty.textContent="Nog geen grondplan voor deze verdieping. Kies Verdieping beheren en importeer een SVG, PNG of JPG. Je kan intussen al punten plaatsen.";
   $("#scanToggle").checked=showScan; $("#scanToggle").parentElement.hidden=!F.achtergrond;
   const ks=kringen(); if(pKring&&!ks.some(k=>k.id===pKring))pKring="";
-  $("#pKring").innerHTML=`<option value="">Kies een kring</option>`+ks.map(k=>`<option value="${k.id}" ${k.id===pKring?"selected":""}>${esc(k.code||"–")} · ${esc(k.naam||"Kring")}</option>`).join("");
+  if(tool==="kast"){if(!kasten().some(k=>k.id===pKast))kiesKast();
+    $("#pKring").innerHTML=kasten().map(k=>`<option value="${k.id}" ${k.id===pKast?"selected":""}>${esc(k.naam)}${kastPunt(k.id)?" (staat op het plan)":""}</option>`).join("");}
+  else $("#pKring").innerHTML=`<option value="">Kies een kring</option>`+ks.map(k=>`<option value="${k.id}" ${k.id===pKring?"selected":""}>${esc(k.code||"–")} · ${esc(k.naam||"Kring")}</option>`).join("");
   document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool));
   $("#planHint").textContent=tool==="muur"?"Sleep om een muur te tekenen; ze lijnt uit op bestaande muren. Klik op een muur om ze aan te passen of te verwijderen."
+    :isBouw(tool)?`Klik op een muur om er een ${tool} in te zetten, of sleep om de breedte te kiezen. Klik op een bestaande deur of een bestaand raam om te bewerken.`
+    :tool==="kast"?`Klik op het plan om ${kastNaam(pKast)} ${kastPunt(pKast)?"te verplaatsen":"te zetten"}.`
     :tool==="select"?"Sleep een punt om het te verplaatsen, klik om het te bewerken."
     :(pKring?`Klik op het plan om een ${PSOORT[tool].toLowerCase()} op kring ${(find(pKring)?.n.code)||""} te zetten.`:"Kies eerst de kring waarop het punt komt.");
   const P=pts().filter(p=>p.verdieping===F.id);
-  const spots=labelSpots(F.id,P,ptLabel,10.5,18);
+  const spots=labelSpots(F.id,P,ptLabel,10.5,18), kl=kringKleur?kringKleuren():null;
+  $("#kleurToggle").checked=kringKleur; renderLegend(P,kl);
   const items=P.map(p=>{const on=p.id===selPt, mine=p.kring===pKring, fit=fitPoint(F.id,p), b=spots[p.id].box;
-    return `<g class="pt s-${p.soort} ${on?"on":""} ${mine?"mine":""}" data-pt="${p.id}" transform="translate(${p.x},${p.y})">
+    return `<g class="pt s-${p.soort} ${on?"on":""} ${mine?"mine":""}" data-pt="${p.id}" ${kl&&kl.has(p.kring)?`style="--pt:${kl.get(p.kring)}"`:""} transform="translate(${p.x},${p.y})">
       <circle class="halo" r="24"/><circle class="dot" r="15"/><g class="sym" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" transform="rotate(${fit.rot})">${symbol(p,fit.wall)}</g>
       <text class="plbl" x="${(b[0]-p.x+2).toFixed(1)}" y="${(b[3]-p.y-3).toFixed(1)}" font-size="17">${esc(ptLabel(p))}</text></g>`;}).join("");
   const kn=$("#pKringNaam"), kk=pKring&&find(pKring);
   kn.disabled=!kk; if(document.activeElement!==kn)kn.value=kk?kk.n.naam||"":"";
   $("#planSvg").setAttribute("viewBox",`0 0 ${F.w} ${F.h}`);
   $("#planSvg").innerHTML=`${showScan&&F.achtergrond?`<image href="${F.achtergrond}" width="${F.w}" height="${F.h}" opacity=".35"/>`:""}
-    ${F.plan?`<image class="walls" href="${planHref(F.plan)}" width="${F.w}" height="${F.h}"/>`:`<rect x="1" y="1" width="${F.w-2}" height="${F.h-2}" fill="none" stroke="#C9D1D9" stroke-width="2" stroke-dasharray="10 8"/>`}<rect class="hitbg" width="${F.w}" height="${F.h}" fill="transparent"/>${items}${tool==="muur"?wallLayer(F):""}`;
-  $("#planSvg").classList.toggle("wallmode",tool==="muur");
-  $("#planSvg").classList.toggle("haskring",!!pKring&&tool!=="muur");
+    ${F.plan?`<image class="walls" href="${planHref(F.plan)}" width="${F.w}" height="${F.h}"/>`:`<rect x="1" y="1" width="${F.w-2}" height="${F.h-2}" fill="none" stroke="#C9D1D9" stroke-width="2" stroke-dasharray="10 8"/>`}<rect class="hitbg" width="${F.w}" height="${F.h}" fill="transparent"/>${items}${tool==="muur"?wallLayer(F):isBouw(tool)?opLayer(F):""}`;
+  $("#planSvg").classList.toggle("wallmode",isBouw(tool));
+  $("#planSvg").classList.toggle("haskring",!!pKring&&!isBouw(tool));
   $("#planSvg").style.cursor=tool==="select"?"default":"crosshair";
-  document.querySelectorAll(".kringtool").forEach(el=>el.hidden=tool==="muur");
+  document.querySelectorAll(".kringtool").forEach(el=>el.hidden=isBouw(tool)||(tool==="kast"&&el.htmlFor==="pKringNaam"));
   $("#wDikteL").hidden=tool!=="muur"; $("#wDikte").value=String(wDikte);
 }
 function svgPoint(e){const s=$("#planSvg"),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const r=pt.matrixTransform(s.getScreenCTM().inverse());return {x:Math.round(r.x),y:Math.round(r.y)};}
@@ -69,7 +89,7 @@ function wallLayer(F){
 function setWallPrev(w){const r=$("#wallPrev");if(!r)return;const [x,y,wd,ht]=w?wallRect(w):[0,0,0,0];
   r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",wd);r.setAttribute("height",ht);}
 function changeWalls(fn){const F=floorById(floor);if(!F)return;F.muren=F.muren||[];fn(F.muren);syncPlanWalls(F);touch(false);renderPlan();renderEdit();}
-function deleteWall(){if(selWall===null)return;const i=selWall;selWall=null;changeWalls(M=>M.splice(i,1));}
+function deleteWall(){if(selWall===null)return;const i=selWall;selWall=null;changeWalls(M=>{openingenVolgen(floorById(floor),M[i],null);M.splice(i,1);});}
 function wallDown(e){
   const s=svgPoint(e), hit=e.target.closest("[data-wall]");
   wdraw={start:wallSnap(floor,s.x,s.y),raw:s,hit:hit?+hit.dataset.wall:null,wall:null};
@@ -86,6 +106,7 @@ function wallUp(){
   selWall=d.hit; renderPlan(); renderEdit(); // gewoon een klik: muur kiezen of keuze wissen
 }
 function renderWallEdit(box){
+  volgers=null;
   const F=floorById(floor), w=F&&(F.muren||[])[selWall]; if(!w)return false;
   const h=w[0]==="h", f=(k,lbl)=>`<label for="w${k}">${lbl}<input id="w${k}" type="number" step="1" data-w="${k}" value="${w[k]}"></label>`;
   box.innerHTML=`<h2>Muur ${selWall+1} · ${h?"horizontaal":"verticaal"}</h2>
@@ -99,20 +120,23 @@ function renderWallEdit(box){
 }
 function planDown(e){
   if(tool==="muur"){wallDown(e);return;}
+  if(isBouw(tool)){opDown(e);return;}
   const g=e.target.closest("[data-pt]");
-  if(g){const p=pts().find(q=>q.id===g.dataset.pt);if(!p)return;selPt=p.id;sel=null;pKring=p.kring;
+  if(g){const p=pts().find(q=>q.id===g.dataset.pt);if(!p)return;selPt=p.id;sel=null;pKring=p.soort==="kast"?"":p.kring;
     const s=svgPoint(e);drag={p,dx:s.x-p.x,dy:s.y-p.y,moved:false};$("#planSvg").setPointerCapture(e.pointerId);renderPlan();renderEdit();e.preventDefault();return;}
   if(tool==="select"){selPt=null;renderPlan();renderEdit();return;}
+  if(tool==="kast"){zetKast(svgPoint(e));return;}
   if(!pKring){$("#pKring").focus();return;}
   const s=svgPoint(e);
   const p={id:uid(),kring:pKring,soort:tool,aantal:"1",variant:tool==="schakelaar"?"enkelpolig":tool==="toestel"?"Aansluitpunt":"",verdieping:floor,x:s.x,y:s.y};
   pts().push(p);if(snapPoint(floor,p))spreadPoint(floor,p,pts());selPt=p.id;sel=null;touch(false);renderPlan();renderEdit();
 }
-function planMove(e){if(wdraw){wallMove(e);return;}if(!drag)return;const s=svgPoint(e);drag.p.x=s.x-drag.dx;drag.p.y=s.y-drag.dy;drag.moved=true;
+function planMove(e){if(odrag){opMove(e);return;}if(wdraw){wallMove(e);return;}if(!drag)return;const s=svgPoint(e);drag.p.x=s.x-drag.dx;drag.p.y=s.y-drag.dy;drag.moved=true;
   const g=document.querySelector(`[data-pt="${drag.p.id}"]`);if(g)g.setAttribute("transform",`translate(${drag.p.x},${drag.p.y})`);}
-function planUp(){if(wdraw){wallUp();return;}if(drag&&drag.moved){const p=drag.p;if(snapPoint(p.verdieping,p))spreadPoint(p.verdieping,p,pts());touch(false);}drag=null;}
+function planUp(){if(odrag){opUp();return;}if(wdraw){wallUp();return;}if(drag&&drag.moved){const p=drag.p;if(snapPoint(p.verdieping,p))spreadPoint(p.verdieping,p,pts());touch(false);}drag=null;}
 function renderPointEdit(box){
   const p=pts().find(q=>q.id===selPt); if(!p)return false;
+  if(p.soort==="kast"){renderKastPuntEdit(box,p);return true;}
   const ks=kringen(), F=floorById(p.verdieping);
   const vopts=p.soort==="schakelaar"?SCHAK:p.soort==="toestel"?TOESTEL:null;
   box.innerHTML=`<h2>${esc(ptLabel(p))} · ${esc(PSOORT[p.soort])}</h2>
@@ -161,7 +185,7 @@ async function importPlan(file,asBackground){
     // Een nieuw plan met andere afmetingen: punten schalen mee, zodat ze op dezelfde plek in de woning blijven
     if(F.plan&&F.w&&F.h){const sx=size.w/F.w, sy=size.h/F.h;
       if(sx!==1||sy!==1)pts().forEach(p=>{if(p.verdieping===F.id){p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);}});}
-    F.plan=src;F.w=Math.round(size.w);F.h=Math.round(size.h);F.muren=[];}
+    F.plan=src;F.w=Math.round(size.w);F.h=Math.round(size.h);F.muren=[];delete F.ramen;delete F.deuren;}
   touch(false);renderPlan();renderEdit();
 }
 

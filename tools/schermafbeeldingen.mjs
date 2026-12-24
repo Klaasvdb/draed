@@ -69,6 +69,9 @@ try {
   // 5. Lijst
   await js(`setView("list"); render();`);
   await foto("lijst.png");
+  // 6. Kasten
+  await js(`setView("kast"); render();`);
+  await foto("kasten.png");
 } finally {
   // Edge start eigen kindprocessen: sluit de browser via het protocol, niet alleen het startproces
   try { const v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); const b = new WebSocket(v.webSocketDebuggerUrl);

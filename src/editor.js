@@ -1,9 +1,9 @@
-function drawOnly(){$("#drawbox").innerHTML=drawSVG(cur(),UIC);}
+function drawOnly(){$("#drawbox").innerHTML=drawSVG(cur(),UIC);renderKasten();}
 function setView(v){view=v;try{localStorage.setItem("draed-view",v);}catch(e){}
-  $("#vDraw").setAttribute("aria-selected",v==="draw");$("#vList").setAttribute("aria-selected",v==="list");$("#vPlan").setAttribute("aria-selected",v==="plan");
-  $("#drawbox").hidden=v!=="draw";$("#drawbar").hidden=v!=="draw";$("#treebox").hidden=v!=="list";$("#planbox").hidden=v!=="plan";
+  $("#vDraw").setAttribute("aria-selected",v==="draw");$("#vList").setAttribute("aria-selected",v==="list");$("#vPlan").setAttribute("aria-selected",v==="plan");$("#vKast").setAttribute("aria-selected",v==="kast");
+  $("#drawbox").hidden=v!=="draw";$("#drawbar").hidden=v!=="draw";$("#treebox").hidden=v!=="list";$("#planbox").hidden=v!=="plan";$("#kastbox").hidden=v!=="kast";
   $("#viewHint").textContent=v==="plan"?"":"Klik op een kring om ze te bewerken, op + om er een toe te voegen.";
-  renderPlan();}
+  renderPlan();renderKasten();}
 function walk(n,fn,parent=null,depth=0){fn(n,parent,depth);(n.children||[]).forEach(c=>walk(c,fn,n,depth+1));}
 function find(id){let r=null;walk(cur().root,(n,p)=>{if(n.id===id)r={n,p};});return r;}
 
@@ -36,12 +36,14 @@ function renderSummary(){
       if(c>8)w.push(`${esc(n.naam||"30 mA")}: ${c} kringen achter één 30 mA (AREI: maximaal 8).`);
     }
   });
+  // AREI Boek 1, 3.1.2.3: het situatieplan duidt de plaats van de schakel- en verdeelborden aan
+  if(pts().length)kasten().filter(k=>!kastPunt(k.id)).forEach(k=>w.push(`${esc(k.naam)} staat nog niet op het grondplan (AREI: verplicht op het situatieplan).`));
   $("#summary").innerHTML=`<span class="chip"><b>${kringen}</b> kringen</span><span class="chip"><b>${contr}</b> te controleren</span><span class="chip"><b>${plan}</b> gepland</span><span class="chip"><b>${leeg}</b> zonder kaliber of kabel</span>`;
   $("#warns").innerHTML=w.map(x=>`<li>${x}</li>`).join("");
 }
 function opt(list,v){return list.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o||"–"];return `<option value="${esc(val)}" ${String(v)===String(val)?"selected":""}>${esc(lab)}</option>`}).join("");}
 function renderEdit(){
-  const box=$("#edit"); if(selWall!==null&&view==="plan"&&tool==="muur"&&renderWallEdit(box))return; if(selPt&&renderPointEdit(box))return; if(floorEdit&&view==="plan"&&renderFloorEdit(box))return; const f=sel&&find(sel);
+  const box=$("#edit"); if(selWall!==null&&view==="plan"&&tool==="muur"&&renderWallEdit(box))return; if(selOp&&view==="plan"&&isBouw(tool)&&renderOpEdit(box))return; if(selPt&&renderPointEdit(box))return; if(floorEdit&&view==="plan"&&renderFloorEdit(box))return; const f=sel&&find(sel);
   if(!f){box.innerHTML=`<h2>Niets gekozen</h2><p class="hint">Klik op een kring, differentieel of kast om ze te bewerken. Van daaruit voeg je ook kringen toe.</p>`;return;}
   const n=f.n, s=n.soort, isRoot=!f.p;
   const show=k=>({polen:s!=="kast"&&s!=="klem",In:["automaat","diff","scheider"].includes(s),curve:s==="automaat",idn:s==="diff",difftype:s==="diff",
@@ -61,6 +63,8 @@ function renderEdit(){
     ${s==="automaat"?`<label for="fPlaats">Plaatsing<input id="fPlaats" data-k="plaatsing" value="${esc(n.plaatsing)}" placeholder="buis in muur, op wand..."></label>`:""}
     ${["automaat","klem"].includes(s)?`<label for="fFase">Fase<select id="fFase" data-k="fase">${opt(["","L1","L2","L3","3F"],n.fase)}</select></label>`:""}
     ${s==="automaat"?`<label for="fPunten" class="full">Punten op de kring<input id="fPunten" data-k="punten" value="${esc(n.punten)}" placeholder="bv. 4 stopcontacten, 2 lichtpunten"></label>`:""}
+    ${s==="kast"||isRoot?`<label for="fRij">Modules per rij<input id="fRij" data-k="rij" type="number" min="4" max="48" value="${esc(n.rij)}" placeholder="${RIJ}"></label><label for="fRijen">Rijen in de kast<input id="fRijen" data-k="rijen" type="number" min="1" max="12" value="${esc(n.rijen)}" placeholder="automatisch"></label>`
+      :`<label for="fMod">Breedte (modules)<input id="fMod" data-k="modules" type="number" min="1" max="24" value="${esc(n.modules)}" placeholder="${breedte({...n,modules:""})}"></label>`}
     <label for="fOpm" class="full">Opmerking<textarea id="fOpm" data-k="opm">${esc(n.opm)}</textarea></label>
   </div>
   ${isRoot?"":`<label for="fMove">Verplaats naar<select id="fMove">${moveTargets(n,f.p)}</select></label>`}

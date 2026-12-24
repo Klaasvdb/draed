@@ -1,7 +1,7 @@
 // Muurgeometrie per verdieping (verdieping.muren): [richting "h"|"v", begin, einde, middellijn, dikte] in plancoördinaten.
-// Stopcontacten en schakelaars zoeken de dichtstbijzijnde muur; labels ontwijken muren en symbolen.
+// Stopcontacten, schakelaars en kasten zoeken de dichtstbijzijnde muur; labels ontwijken muren en symbolen.
 const wallsOf=f=>(floorById(f)||{}).muren||[];
-const STEM=16, WALLTYPES={stopcontact:1,schakelaar:1};
+const STEM=16, WALLTYPES={stopcontact:1,schakelaar:1,kast:1};
 function nearestWall(f,x,y,maxd){
   let best=null;
   for(const [ax,a,b,c,t] of wallsOf(f)){
@@ -66,8 +66,10 @@ const WALLFILL="#2B2F33", WALLGRID=5, WALLSNAP=14;
 const wallRect=([ax,a,b,c,t])=>ax==="h"?[a,c-t/2,b-a,t]:[c-t/2,a,t,b-a];
 function wallsSvg(M){return `<g fill="${WALLFILL}">`+M.map(w=>{const [x,y,wd,ht]=wallRect(w);return `<rect x="${x}" y="${y}" width="${wd}" height="${ht}"/>`;}).join("")+`</g>`;}
 function syncPlanWalls(F){
-  const g=wallsSvg(F.muren||[]), p=(F.plan||"").trim(), RE=/<g fill="#2B2F33"[^>]*>[^]*?<\/g>/;
+  let p=(F.plan||"").trim(), g=wallsSvg(F.muren||[]); const RE=/<g fill="#2B2F33"[^>]*>[^]*?<\/g>/;
   const open=`<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}" viewBox="0 0 ${F.w} ${F.h}">`;
+  // deuren en ramen: de oude tekening eruit, de nieuwe meteen na de muren
+  if(F.ramen||F.deuren){if(p.startsWith("<svg"))p=p.replace(RE_OP,"").replace(RE_RAMEN,"").replace(RE_DEUR,""); g+=openingenSvg(F);}
   if(!p)F.plan=open+g+`</svg>`;
   else if(p.startsWith("<svg"))F.plan=RE.test(p)?p.replace(RE,()=>g):p.replace(/<\/svg>\s*$/,()=>g+`</svg>`);
   else F.plan=open+`<image href="${p}" width="${F.w}" height="${F.h}"/>`+g+`</svg>`; // een PNG of JPG: muren erbovenop

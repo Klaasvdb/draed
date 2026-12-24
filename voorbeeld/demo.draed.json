@@ -1,6 +1,6 @@
 {
  "formaat": "draed",
- "versie": 2,
+ "versie": 3,
  "net": "3 x 400V + N",
  "actief": 0,
  "verdiepingen": [
@@ -253,6 +253,16 @@
      "verdieping": "gv",
      "x": 55,
      "y": 600
+    },
+    {
+     "id": "p17",
+     "kring": "d8",
+     "soort": "kast",
+     "aantal": "1",
+     "variant": "",
+     "verdieping": "gv",
+     "x": 207,
+     "y": 500
     }
    ],
    "root": {
