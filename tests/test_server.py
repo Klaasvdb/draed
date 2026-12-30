@@ -56,6 +56,19 @@ class Test(unittest.TestCase):
         self.assertEqual([json.loads(v.read_text()) for v in versies], [P])
         self.assertIn('Mijn huis', [p['naam'] for p in json.loads(self.vraag('GET', '/api/projecten')[2])])
 
+    def test_automatisch_bewaren_spaart_versies(self):
+        u, tag = '/api/projecten/auto', None
+        for i in range(4):
+            kop = {'If_Match': tag} if tag else {}
+            code, tag, _ = self.vraag('PUT', u, {**P, 'net': str(i)}, Draed_Auto='1', **kop)
+            self.assertEqual(code, 200)
+        versies = Path(TMP.name) / 'versies' / 'auto'
+        self.assertEqual(len(list(versies.glob('*.json'))), 1)
+        code, tag, _ = self.vraag('PUT', u, P, If_Match=tag)  # zelf bewaren houdt altijd een versie bij
+        self.assertEqual(len(list(versies.glob('*.json'))), 2)
+        code, t, b = self.vraag('HEAD', u)
+        self.assertEqual((code, t, b), (200, tag, b''))
+
     def test_toegang(self):
         for wie in (None, '', 'piet'):
             self.assertEqual(self.vraag('GET', '/api/projecten', wie=wie)[0], 403)

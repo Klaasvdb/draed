@@ -27,7 +27,7 @@ function planHref(src){ if(!src)return ""; if(!src.trim().startsWith("<svg"))ret
 const pts=()=>(cur().punten=cur().punten||[]);
 function kringen(){const r=[];walk(cur().root,n=>{if(n.soort==="automaat"&&n.status!=="vervalt")r.push(n);});return r;}
 function ptNr(p){return pts().filter(q=>q.kring===p.kring).indexOf(p)+1;}
-function ptLabel(p){if(p.soort==="kast")return kastNaam(p.kring);const k=find(p.kring);return (k&&k.n.code?k.n.code:"?")+ptNr(p);}
+function ptLabel(p){if(p.soort==="kast")return kastNaam(p.kring);const k=find(p.kring);const c=k&&k.n.code?k.n.code:"?";return c+(/\d$/.test(c)?".":"")+ptNr(p);} // N1 + punt 3 wordt N1.3, niet N13
 function symbol(p,wall){
   const a=Math.max(1,Math.min(4,+p.aantal||1));
   if(p.soort==="lichtpunt")return `<path d="M-11 -11L11 11M-11 11L11 -11"/>`+(a>1?`<text x="12" y="-8" font-size="15" stroke="none" fill="currentColor">x${a}</text>`:"");

@@ -60,7 +60,7 @@ Wil je dat punten op de muren aansluiten, dan heeft de verdieping een lijst `mur
 
 ### Op je eigen server
 
-`server/draed.py` geeft de site en bewaart projecten op je server, zodat ze op elk toestel klaarstaan. **Openen** en **Bewaren** werken dan met de server, die ook de vorige versies bijhoudt en waarschuwt als een project intussen elders gewijzigd is. Via **Meer** bewaar je een kopie op je toestel.
+`server/draed.py` geeft de site en bewaart projecten op je server, zodat ze op elk toestel klaarstaan. **Openen** en **Bewaren** werken dan met de server, die ook de vorige versies bijhoudt. Zodra een project op de server staat, bewaart dræd elke wijziging vanzelf en verschijnen wijzigingen van een ander toestel of tabblad binnen enkele seconden. Wijzigingen van twee kanten worden samengevoegd. Alleen als dezelfde plaats twee keer gewijzigd is, vraagt dræd wat er moet gebeuren. Via **Meer** bewaar je een kopie op je toestel.
 
 De server heeft zelf geen login. Zet hem achter een proxy zoals Caddy met Authelia, die de aangemelde gebruiker in de header `Remote-User` doorgeeft en die header van buitenaf nooit doorlaat. Wie erin mag, stel je in met `DRAED_GEBRUIKERS`. `deploy/start.sh` bouwt en start de container.
 

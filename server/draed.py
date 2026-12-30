@@ -11,6 +11,7 @@ import mimetypes
 import os
 import re
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +22,7 @@ GEBRUIKERS = {g.strip() for g in os.environ.get('DRAED_GEBRUIKERS', '').split(',
 POORT = int(os.environ.get('DRAED_POORT', '8000'))
 MAX = 30 * 1024 * 1024
 VERSIES = 100
+AUTO_TUSSEN = 300  # seconden: bij automatisch bewaren hoogstens zo vaak een oude versie bijhouden
 NAAM = re.compile(r'[^\W_][\w \-]{0,59}')
 SLOT = threading.Lock()
 
@@ -43,9 +45,11 @@ def schrijf(pad, inhoud):
     os.replace(tmp, pad)
 
 
-def bewaar_versie(naam, inhoud):
+def bewaar_versie(naam, inhoud, auto=False):
     """Zet de vorige inhoud opzij voor ze overschreven wordt; de oudste versies vallen weg."""
     map_ = DATA / 'versies' / naam
+    if auto and any(time.time() - p.stat().st_mtime < AUTO_TUSSEN for p in map_.glob('*.json')):
+        return
     schrijf(map_ / (dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.json'), inhoud)
     for oud in sorted(map_.glob('*.json'))[:-VERSIES]:
         oud.unlink()
@@ -145,7 +149,7 @@ class Vraag(BaseHTTPRequestHandler):
             if self.headers.get('If-Match') != (etag(oud) if oud is not None else None):
                 return self.fout(412, 'Het project is intussen gewijzigd', etag=etag(oud) if oud is not None else None)
             if oud is not None and oud != inhoud:
-                bewaar_versie(naam, oud)
+                bewaar_versie(naam, oud, self.headers.get('Draed-Auto') == '1')
             schrijf(pad, inhoud)
         self.stuur(200, {'naam': naam}, ETag=etag(inhoud))
 

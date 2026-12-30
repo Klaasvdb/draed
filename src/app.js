@@ -47,8 +47,10 @@ function newProject(){
     schemas:[{id,naam:"Nieuw schema",bron:"",punten:[],root:{id:uid(),soort:"voeding",code:"",naam:"Aansluiting net",polen:"3N",In:"",curve:"",idn:"",difftype:"",kabel:"",plaatsing:"",fase:"",punten:"",status:"bestaand",opm:"",
       children:[{id:uid(),soort:"diff",code:"",naam:"Algemene differentieel",polen:"4P",In:"40",curve:"",idn:"300",difftype:"A",kabel:"",plaatsing:"",fase:"",punten:"",status:"bestaand",opm:"",children:[]}]}}]};
 }
-function keepDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem("draed-draft",JSON.stringify({fileName,server,data}));}catch(e){}},600);}
-function clearDraft(){try{localStorage.removeItem("draed-draft");}catch(e){}}
+function keepDraft(){clearTimeout(draftTimer);autosave();
+  const zet=server=>localStorage.setItem("draed-draft",JSON.stringify({fileName,server,data}));
+  draftTimer=setTimeout(()=>{try{zet(server);}catch(e){try{zet(server&&{...server,basis:undefined});}catch(e2){}}},600);} // zonder basis als de opslag vol is
+function clearDraft(){clearTimeout(draftTimer);try{localStorage.removeItem("draed-draft");}catch(e){}}
 function load(d,name,handle){
   loadNr++; data=migrate(d); fileName=name||""; fileHandle=handle||null; server=null; sel=null; selPt=null; selWall=null; selOp=null; floorEdit=false; floor="";
   hist=[];fut=[];lastSnap=snapNow();dirty=false;render();setState();undoState();
